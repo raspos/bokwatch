@@ -667,7 +667,7 @@
   function renderLog() {
     const L = D.plog || [];
     const days = [...new Set(L.map((r) => r.date))].sort().reverse().slice(0, 60);
-    const meets = [...new Set(L.filter((r) => r.status === "산출" && days.includes(r.date)).map((r) => r.meeting))].sort().slice(0, 3);
+    const meets = [...new Set(L.filter((r) => r.status === "산출" && days.includes(r.date)).map((r) => r.meeting))].sort().slice(0, 4);
     if (!days.length) {
       $("#logTable").replaceChildren();
       return;
@@ -679,7 +679,7 @@
       const r0 = rs[0];
       const stop = r0.status !== "산출";
       return h("tr", { class: dd.length > 10 ? "extra" : null }, h("td", {}, ymd(dd) + (dd.length > 10 ? ` ${dd.slice(11, 16)} 추가` : "")), h("td", {}, ymd(r0.asof)),
-        ...meets.map((m) => { const r = rs.find((x) => x.meeting === m); const e = r && !stop ? repEntry(m, r.asof) : null; return h("td", {}, e ? pct(e.m5.hike) : r && r.p_hike !== "" ? `${pct(+r.p_hike)} (OIS)` : "–"); }),
+        ...meets.map((m) => { const r = rs.find((x) => x.meeting === m); const e = r && !stop ? repEntry(m, r.asof) : null; return h("td", {}, e ? pct(e.m5.hike) : r && r.p_hike !== "" ? `${pct(+r.p_hike)} (${String(r.instrument).startsWith("참고") ? "참고 추정" : "OIS"})` : "–"); }),
         h("td", {}, stop ? "–" : (() => { const e = meets.map((m) => { const r = rs.find((x) => x.meeting === m); return r ? repEntry(m, r.asof) : null; }).find(Boolean); return e ? `종합 예측 · ${repKind(e.kind)}` : r0.instrument; })()));
     });
     // 최근 10줄만 보이고 나머지는 접어 둔다
