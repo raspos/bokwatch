@@ -1,0 +1,1348 @@
+{
+ "asof": "2026-12-03",
+ "r0": 3.25,
+ "r0_source": "ECOS/수동 base (2026-12-02)",
+ "default_ok": true,
+ "assumed_meetings": [],
+ "inputs": [
+  {
+   "id": "cd91",
+   "label": "CD 91일",
+   "rate": 3.41,
+   "date": "2026-12-03",
+   "tenor_days": 91,
+   "spread": 0.18,
+   "spread_how": "동결 국면 중앙값(367일)",
+   "chg_bp": -1.0,
+   "prev_date": "2026-12-02",
+   "source": "ECOS 817Y002/010502000",
+   "used": true,
+   "kind": "market",
+   "vs_base_bp": 16.0
+  },
+  {
+   "id": "msb91",
+   "label": "통안증권 91일",
+   "rate": 3.357,
+   "date": "2026-12-03",
+   "tenor_days": 91,
+   "spread": -0.0095,
+   "spread_how": "당시까지 자료(종합 예측과 동일)",
+   "chg_bp": 1.0,
+   "prev_date": "2026-12-02",
+   "source": "ECOS 817Y002/010400000",
+   "used": false,
+   "kind": "market",
+   "vs_base_bp": 10.7
+  },
+  {
+   "id": "msb1y",
+   "label": "통안증권 1년",
+   "rate": 3.723,
+   "date": "2026-12-03",
+   "tenor_days": 365,
+   "spread": -0.09,
+   "spread_how": "동결 국면 중앙값(367일)",
+   "chg_bp": 1.9,
+   "prev_date": "2026-12-02",
+   "source": "ECOS 817Y002/010400001",
+   "used": false,
+   "kind": "market",
+   "vs_base_bp": 47.3
+  },
+  {
+   "id": "msb2y",
+   "label": "통안증권 2년",
+   "rate": 3.804,
+   "date": "2026-12-03",
+   "tenor_days": 730,
+   "spread": -0.055,
+   "spread_how": "동결 국면 중앙값(367일)",
+   "chg_bp": 2.9,
+   "prev_date": "2026-12-02",
+   "source": "ECOS 817Y002/010400002",
+   "used": false,
+   "kind": "market",
+   "vs_base_bp": 55.4
+  },
+  {
+   "id": "ktb1y",
+   "label": "국고채 1년",
+   "rate": 3.722,
+   "date": "2026-12-03",
+   "tenor_days": 365,
+   "spread": -0.042,
+   "spread_how": "동결 국면 중앙값(367일)",
+   "chg_bp": 0.9,
+   "prev_date": "2026-12-02",
+   "source": "ECOS 817Y002/010190000",
+   "used": false,
+   "kind": "market",
+   "vs_base_bp": 47.2
+  },
+  {
+   "id": "ktb3y",
+   "label": "국고채 3년",
+   "rate": 3.766,
+   "date": "2026-12-03",
+   "tenor_days": 1095,
+   "spread": -0.095,
+   "spread_how": "동결 국면 중앙값(367일)",
+   "chg_bp": 2.7,
+   "prev_date": "2026-12-02",
+   "source": "ECOS 817Y002/010200000",
+   "used": false,
+   "kind": "market",
+   "vs_base_bp": 51.6
+  },
+  {
+   "id": "kofr",
+   "label": "KOFR 익일물",
+   "rate": 3.289,
+   "date": "2026-12-02",
+   "tenor_days": 1,
+   "spread": 0.041,
+   "spread_how": "동결 국면 중앙값(367일)",
+   "chg_bp": -3.8,
+   "prev_date": "2026-12-01",
+   "source": "ECOS 817Y002/010901000",
+   "used": false,
+   "kind": "market",
+   "vs_base_bp": 3.9
+  }
+ ],
+ "warnings": [],
+ "scenarios": {
+  "-5": {
+   "meetings": [
+    {
+     "date": "2027-01-14",
+     "expected": 3.2447,
+     "delta_bp": -0.53,
+     "p_hike": 0,
+     "p_hold": 0.9789,
+     "p_cut": 0.0211,
+     "moves": {
+      "-25": 0.0212,
+      "0": 0.9788
+     },
+     "levels": {
+      "3.00": 0.0212,
+      "3.25": 0.9788
+     },
+     "method": "kofr_ois",
+     "in_range": true,
+     "source": "KOFR OIS(자체 산출)",
+     "ois_source": "3개월 OIS",
+     "tail_assumed": [
+      "2027-02-25"
+     ],
+     "cd91": {
+      "p_hike": 0.0695,
+      "p_hold": 0.9305,
+      "p_cut": 0,
+      "expected": 3.2674,
+      "range": {
+       "direction": "hike",
+       "min": 0.0584,
+       "max": 0.2184,
+       "early": 0.2184,
+       "late": 0.0584,
+       "max_expected": 3.3046,
+       "max_levels": {
+        "3.25": 0.7816,
+        "3.50": 0.2184
+       },
+       "feasible": true
+      }
+     }
+    },
+    {
+     "date": "2027-04-09",
+     "expected": null,
+     "delta_bp": null,
+     "p_hike": null,
+     "p_hold": null,
+     "p_cut": null,
+     "moves": {},
+     "levels": {},
+     "method": "out_of_range",
+     "in_range": false,
+     "source": "CD 91일 모형"
+    },
+    {
+     "date": "2027-05-27",
+     "expected": null,
+     "delta_bp": null,
+     "p_hike": null,
+     "p_hold": null,
+     "p_cut": null,
+     "moves": {},
+     "levels": {},
+     "method": "out_of_range",
+     "in_range": false,
+     "source": "CD 91일 모형"
+    },
+    {
+     "date": "2027-07-15",
+     "expected": null,
+     "delta_bp": null,
+     "p_hike": null,
+     "p_hold": null,
+     "p_cut": null,
+     "moves": {},
+     "levels": {},
+     "method": "out_of_range",
+     "in_range": false,
+     "source": "CD 91일 모형"
+    },
+    {
+     "date": "2027-08-26",
+     "expected": null,
+     "delta_bp": null,
+     "p_hike": null,
+     "p_hold": null,
+     "p_cut": null,
+     "moves": {},
+     "levels": {},
+     "method": "out_of_range",
+     "in_range": false,
+     "source": "CD 91일 모형"
+    },
+    {
+     "date": "2027-10-15",
+     "expected": null,
+     "delta_bp": null,
+     "p_hike": null,
+     "p_hold": null,
+     "p_cut": null,
+     "moves": {},
+     "levels": {},
+     "method": "out_of_range",
+     "in_range": false,
+     "source": "CD 91일 모형"
+    },
+    {
+     "date": "2027-11-25",
+     "expected": null,
+     "delta_bp": null,
+     "p_hike": null,
+     "p_hold": null,
+     "p_cut": null,
+     "moves": {},
+     "levels": {},
+     "method": "out_of_range",
+     "in_range": false,
+     "source": "CD 91일 모형"
+    }
+   ],
+   "method": "min_hike",
+   "notes": [
+    "투입 상품 최장 만기(91일) 밖 회의는 계산하지 않음"
+   ]
+  },
+  "0": {
+   "meetings": [
+    {
+     "date": "2027-01-14",
+     "expected": 3.2447,
+     "delta_bp": -0.53,
+     "p_hike": 0,
+     "p_hold": 0.9789,
+     "p_cut": 0.0211,
+     "moves": {
+      "-25": 0.0212,
+      "0": 0.9788
+     },
+     "levels": {
+      "3.00": 0.0212,
+      "3.25": 0.9788
+     },
+     "method": "kofr_ois",
+     "in_range": true,
+     "source": "KOFR OIS(자체 산출)",
+     "ois_source": "3개월 OIS",
+     "tail_assumed": [
+      "2027-02-25"
+     ],
+     "cd91": {
+      "p_hike": 0,
+      "p_hold": 1.0,
+      "p_cut": 0,
+      "expected": 3.25,
+      "range": {
+       "direction": "cut",
+       "min": 0.0,
+       "max": 0.1456,
+       "early": 0.1456,
+       "late": 0.0,
+       "max_expected": 3.2136,
+       "max_levels": {
+        "3.00": 0.1456,
+        "3.25": 0.8544
+       },
+       "feasible": true
+      }
+     }
+    },
+    {
+     "date": "2027-04-09",
+     "expected": null,
+     "delta_bp": null,
+     "p_hike": null,
+     "p_hold": null,
+     "p_cut": null,
+     "moves": {},
+     "levels": {},
+     "method": "out_of_range",
+     "in_range": false,
+     "source": "CD 91일 모형"
+    },
+    {
+     "date": "2027-05-27",
+     "expected": null,
+     "delta_bp": null,
+     "p_hike": null,
+     "p_hold": null,
+     "p_cut": null,
+     "moves": {},
+     "levels": {},
+     "method": "out_of_range",
+     "in_range": false,
+     "source": "CD 91일 모형"
+    },
+    {
+     "date": "2027-07-15",
+     "expected": null,
+     "delta_bp": null,
+     "p_hike": null,
+     "p_hold": null,
+     "p_cut": null,
+     "moves": {},
+     "levels": {},
+     "method": "out_of_range",
+     "in_range": false,
+     "source": "CD 91일 모형"
+    },
+    {
+     "date": "2027-08-26",
+     "expected": null,
+     "delta_bp": null,
+     "p_hike": null,
+     "p_hold": null,
+     "p_cut": null,
+     "moves": {},
+     "levels": {},
+     "method": "out_of_range",
+     "in_range": false,
+     "source": "CD 91일 모형"
+    },
+    {
+     "date": "2027-10-15",
+     "expected": null,
+     "delta_bp": null,
+     "p_hike": null,
+     "p_hold": null,
+     "p_cut": null,
+     "moves": {},
+     "levels": {},
+     "method": "out_of_range",
+     "in_range": false,
+     "source": "CD 91일 모형"
+    },
+    {
+     "date": "2027-11-25",
+     "expected": null,
+     "delta_bp": null,
+     "p_hike": null,
+     "p_hold": null,
+     "p_cut": null,
+     "moves": {},
+     "levels": {},
+     "method": "out_of_range",
+     "in_range": false,
+     "source": "CD 91일 모형"
+    }
+   ],
+   "method": "min_hike",
+   "notes": [
+    "투입 상품 최장 만기(91일) 밖 회의는 계산하지 않음"
+   ]
+  },
+  "5": {
+   "meetings": [
+    {
+     "date": "2027-01-14",
+     "expected": 3.2447,
+     "delta_bp": -0.53,
+     "p_hike": 0,
+     "p_hold": 0.9789,
+     "p_cut": 0.0211,
+     "moves": {
+      "-25": 0.0212,
+      "0": 0.9788
+     },
+     "levels": {
+      "3.00": 0.0212,
+      "3.25": 0.9788
+     },
+     "method": "kofr_ois",
+     "in_range": true,
+     "source": "KOFR OIS(자체 산출)",
+     "ois_source": "3개월 OIS",
+     "tail_assumed": [
+      "2027-02-25"
+     ],
+     "cd91": {
+      "p_hike": 0,
+      "p_hold": 0.5838,
+      "p_cut": 0.4162,
+      "expected": 3.146,
+      "range": {
+       "direction": "cut",
+       "min": 0.3496,
+       "max": 0.5096,
+       "early": 0.5096,
+       "late": 0.3496,
+       "max_expected": 3.1226,
+       "max_levels": {
+        "3.00": 0.5096,
+        "3.25": 0.4904
+       },
+       "feasible": true
+      }
+     }
+    },
+    {
+     "date": "2027-04-09",
+     "expected": null,
+     "delta_bp": null,
+     "p_hike": null,
+     "p_hold": null,
+     "p_cut": null,
+     "moves": {},
+     "levels": {},
+     "method": "out_of_range",
+     "in_range": false,
+     "source": "CD 91일 모형"
+    },
+    {
+     "date": "2027-05-27",
+     "expected": null,
+     "delta_bp": null,
+     "p_hike": null,
+     "p_hold": null,
+     "p_cut": null,
+     "moves": {},
+     "levels": {},
+     "method": "out_of_range",
+     "in_range": false,
+     "source": "CD 91일 모형"
+    },
+    {
+     "date": "2027-07-15",
+     "expected": null,
+     "delta_bp": null,
+     "p_hike": null,
+     "p_hold": null,
+     "p_cut": null,
+     "moves": {},
+     "levels": {},
+     "method": "out_of_range",
+     "in_range": false,
+     "source": "CD 91일 모형"
+    },
+    {
+     "date": "2027-08-26",
+     "expected": null,
+     "delta_bp": null,
+     "p_hike": null,
+     "p_hold": null,
+     "p_cut": null,
+     "moves": {},
+     "levels": {},
+     "method": "out_of_range",
+     "in_range": false,
+     "source": "CD 91일 모형"
+    },
+    {
+     "date": "2027-10-15",
+     "expected": null,
+     "delta_bp": null,
+     "p_hike": null,
+     "p_hold": null,
+     "p_cut": null,
+     "moves": {},
+     "levels": {},
+     "method": "out_of_range",
+     "in_range": false,
+     "source": "CD 91일 모형"
+    },
+    {
+     "date": "2027-11-25",
+     "expected": null,
+     "delta_bp": null,
+     "p_hike": null,
+     "p_hold": null,
+     "p_cut": null,
+     "moves": {},
+     "levels": {},
+     "method": "out_of_range",
+     "in_range": false,
+     "source": "CD 91일 모형"
+    }
+   ],
+   "method": "min_hike",
+   "notes": [
+    "투입 상품 최장 만기(91일) 밖 회의는 계산하지 않음"
+   ]
+  }
+ },
+ "components": {
+  "cd": {
+   "-5": {
+    "asof": "2026-12-03",
+    "start": "2026-12-04",
+    "r0": 3.25,
+    "method": "min_hike",
+    "notes": [
+     "투입 상품 최장 만기(91일) 밖 회의는 계산하지 않음"
+    ],
+    "meetings": [
+     {
+      "date": "2027-01-14",
+      "expected": 3.2674,
+      "delta_bp": 1.74,
+      "p_hike": 0.0695,
+      "p_hold": 0.9305,
+      "p_cut": 0,
+      "moves": {
+       "0": 0.9305,
+       "25": 0.0695
+      },
+      "levels": {
+       "3.25": 0.9305,
+       "3.50": 0.0695
+      },
+      "method": "min_hike",
+      "in_range": true,
+      "range": {
+       "direction": "hike",
+       "min": 0.0584,
+       "max": 0.2184,
+       "early": 0.2184,
+       "late": 0.0584,
+       "max_expected": 3.3046,
+       "max_levels": {
+        "3.25": 0.7816,
+        "3.50": 0.2184
+       },
+       "feasible": true
+      }
+     },
+     {
+      "date": "2027-04-09",
+      "expected": null,
+      "delta_bp": null,
+      "p_hike": null,
+      "p_hold": null,
+      "p_cut": null,
+      "moves": {},
+      "levels": {},
+      "method": "out_of_range",
+      "in_range": false
+     },
+     {
+      "date": "2027-05-27",
+      "expected": null,
+      "delta_bp": null,
+      "p_hike": null,
+      "p_hold": null,
+      "p_cut": null,
+      "moves": {},
+      "levels": {},
+      "method": "out_of_range",
+      "in_range": false
+     },
+     {
+      "date": "2027-07-15",
+      "expected": null,
+      "delta_bp": null,
+      "p_hike": null,
+      "p_hold": null,
+      "p_cut": null,
+      "moves": {},
+      "levels": {},
+      "method": "out_of_range",
+      "in_range": false
+     },
+     {
+      "date": "2027-08-26",
+      "expected": null,
+      "delta_bp": null,
+      "p_hike": null,
+      "p_hold": null,
+      "p_cut": null,
+      "moves": {},
+      "levels": {},
+      "method": "out_of_range",
+      "in_range": false
+     },
+     {
+      "date": "2027-10-15",
+      "expected": null,
+      "delta_bp": null,
+      "p_hike": null,
+      "p_hold": null,
+      "p_cut": null,
+      "moves": {},
+      "levels": {},
+      "method": "out_of_range",
+      "in_range": false
+     },
+     {
+      "date": "2027-11-25",
+      "expected": null,
+      "delta_bp": null,
+      "p_hike": null,
+      "p_hold": null,
+      "p_cut": null,
+      "moves": {},
+      "levels": {},
+      "method": "out_of_range",
+      "in_range": false
+     }
+    ],
+    "path_range": {
+     "direction": "hike",
+     "L": 10.92,
+     "feasible": true,
+     "meetings": {
+      "2027-01-14": {
+       "exposure_days": 50,
+       "min": 0.0584,
+       "max": 0.2184,
+       "early": 0.2184,
+       "late": 0.0584,
+       "max_expected": 3.3046,
+       "max_levels": {
+        "3.25": 0.7816,
+        "3.50": 0.2184
+       }
+      },
+      "2027-02-25": {
+       "exposure_days": 8,
+       "min": 0.0,
+       "max": 1.0,
+       "early": 0.0,
+       "late": 1.0,
+       "max_expected": 3.5146,
+       "max_levels": {
+        "3.50": 0.9416,
+        "3.75": 0.0584
+       }
+      }
+     }
+    }
+   },
+   "0": {
+    "asof": "2026-12-03",
+    "start": "2026-12-04",
+    "r0": 3.25,
+    "method": "min_hike",
+    "notes": [
+     "투입 상품 최장 만기(91일) 밖 회의는 계산하지 않음"
+    ],
+    "meetings": [
+     {
+      "date": "2027-01-14",
+      "expected": 3.25,
+      "delta_bp": 0.0,
+      "p_hike": 0,
+      "p_hold": 1.0,
+      "p_cut": 0,
+      "moves": {
+       "0": 1.0
+      },
+      "levels": {
+       "3.25": 1.0
+      },
+      "method": "min_hike",
+      "in_range": true,
+      "range": {
+       "direction": "cut",
+       "min": 0.0,
+       "max": 0.1456,
+       "early": 0.1456,
+       "late": 0.0,
+       "max_expected": 3.2136,
+       "max_levels": {
+        "3.00": 0.1456,
+        "3.25": 0.8544
+       },
+       "feasible": true
+      }
+     },
+     {
+      "date": "2027-04-09",
+      "expected": null,
+      "delta_bp": null,
+      "p_hike": null,
+      "p_hold": null,
+      "p_cut": null,
+      "moves": {},
+      "levels": {},
+      "method": "out_of_range",
+      "in_range": false
+     },
+     {
+      "date": "2027-05-27",
+      "expected": null,
+      "delta_bp": null,
+      "p_hike": null,
+      "p_hold": null,
+      "p_cut": null,
+      "moves": {},
+      "levels": {},
+      "method": "out_of_range",
+      "in_range": false
+     },
+     {
+      "date": "2027-07-15",
+      "expected": null,
+      "delta_bp": null,
+      "p_hike": null,
+      "p_hold": null,
+      "p_cut": null,
+      "moves": {},
+      "levels": {},
+      "method": "out_of_range",
+      "in_range": false
+     },
+     {
+      "date": "2027-08-26",
+      "expected": null,
+      "delta_bp": null,
+      "p_hike": null,
+      "p_hold": null,
+      "p_cut": null,
+      "moves": {},
+      "levels": {},
+      "method": "out_of_range",
+      "in_range": false
+     },
+     {
+      "date": "2027-10-15",
+      "expected": null,
+      "delta_bp": null,
+      "p_hike": null,
+      "p_hold": null,
+      "p_cut": null,
+      "moves": {},
+      "levels": {},
+      "method": "out_of_range",
+      "in_range": false
+     },
+     {
+      "date": "2027-11-25",
+      "expected": null,
+      "delta_bp": null,
+      "p_hike": null,
+      "p_hold": null,
+      "p_cut": null,
+      "moves": {},
+      "levels": {},
+      "method": "out_of_range",
+      "in_range": false
+     }
+    ],
+    "path_range": {
+     "direction": "cut",
+     "L": 7.28,
+     "feasible": true,
+     "meetings": {
+      "2027-01-14": {
+       "exposure_days": 50,
+       "min": 0.0,
+       "max": 0.1456,
+       "early": 0.1456,
+       "late": 0.0,
+       "max_expected": 3.2136,
+       "max_levels": {
+        "3.00": 0.1456,
+        "3.25": 0.8544
+       }
+      },
+      "2027-02-25": {
+       "exposure_days": 8,
+       "min": 0.0,
+       "max": 0.91,
+       "early": 0.0,
+       "late": 0.91,
+       "max_expected": 3.0225,
+       "max_levels": {
+        "3.00": 0.91,
+        "3.25": 0.09
+       }
+      }
+     }
+    }
+   },
+   "5": {
+    "asof": "2026-12-03",
+    "start": "2026-12-04",
+    "r0": 3.25,
+    "method": "min_hike",
+    "notes": [
+     "투입 상품 최장 만기(91일) 밖 회의는 계산하지 않음"
+    ],
+    "meetings": [
+     {
+      "date": "2027-01-14",
+      "expected": 3.146,
+      "delta_bp": -10.4,
+      "p_hike": 0,
+      "p_hold": 0.5838,
+      "p_cut": 0.4162,
+      "moves": {
+       "-25": 0.4162,
+       "0": 0.5838
+      },
+      "levels": {
+       "3.00": 0.4162,
+       "3.25": 0.5838
+      },
+      "method": "min_hike",
+      "in_range": true,
+      "range": {
+       "direction": "cut",
+       "min": 0.3496,
+       "max": 0.5096,
+       "early": 0.5096,
+       "late": 0.3496,
+       "max_expected": 3.1226,
+       "max_levels": {
+        "3.00": 0.5096,
+        "3.25": 0.4904
+       },
+       "feasible": true
+      }
+     },
+     {
+      "date": "2027-04-09",
+      "expected": null,
+      "delta_bp": null,
+      "p_hike": null,
+      "p_hold": null,
+      "p_cut": null,
+      "moves": {},
+      "levels": {},
+      "method": "out_of_range",
+      "in_range": false
+     },
+     {
+      "date": "2027-05-27",
+      "expected": null,
+      "delta_bp": null,
+      "p_hike": null,
+      "p_hold": null,
+      "p_cut": null,
+      "moves": {},
+      "levels": {},
+      "method": "out_of_range",
+      "in_range": false
+     },
+     {
+      "date": "2027-07-15",
+      "expected": null,
+      "delta_bp": null,
+      "p_hike": null,
+      "p_hold": null,
+      "p_cut": null,
+      "moves": {},
+      "levels": {},
+      "method": "out_of_range",
+      "in_range": false
+     },
+     {
+      "date": "2027-08-26",
+      "expected": null,
+      "delta_bp": null,
+      "p_hike": null,
+      "p_hold": null,
+      "p_cut": null,
+      "moves": {},
+      "levels": {},
+      "method": "out_of_range",
+      "in_range": false
+     },
+     {
+      "date": "2027-10-15",
+      "expected": null,
+      "delta_bp": null,
+      "p_hike": null,
+      "p_hold": null,
+      "p_cut": null,
+      "moves": {},
+      "levels": {},
+      "method": "out_of_range",
+      "in_range": false
+     },
+     {
+      "date": "2027-11-25",
+      "expected": null,
+      "delta_bp": null,
+      "p_hike": null,
+      "p_hold": null,
+      "p_cut": null,
+      "moves": {},
+      "levels": {},
+      "method": "out_of_range",
+      "in_range": false
+     }
+    ],
+    "path_range": {
+     "direction": "cut",
+     "L": 25.48,
+     "feasible": true,
+     "meetings": {
+      "2027-01-14": {
+       "exposure_days": 50,
+       "min": 0.3496,
+       "max": 0.5096,
+       "early": 0.5096,
+       "late": 0.3496,
+       "max_expected": 3.1226,
+       "max_levels": {
+        "3.00": 0.5096,
+        "3.25": 0.4904
+       }
+      },
+      "2027-02-25": {
+       "exposure_days": 8,
+       "min": 0.0,
+       "max": 1.0,
+       "early": 0.0,
+       "late": 1.0,
+       "max_expected": 2.9126,
+       "max_levels": {
+        "2.75": 0.3496,
+        "3.00": 0.6504
+       }
+      }
+     }
+    }
+   }
+  },
+  "kofr_futures": {
+   "meetings": [
+    {
+     "date": "2027-01-14",
+     "expected": 3.5848,
+     "delta_bp": 33.48,
+     "p_hike": 1.0,
+     "p_hold": 0.0,
+     "p_cut": 0,
+     "moves": {
+      "25": 0.661,
+      "50": 0.339
+     },
+     "levels": {
+      "3.50": 0.661,
+      "3.75": 0.339
+     },
+     "method": "kofr_futures",
+     "in_range": true
+    },
+    {
+     "date": "2027-02-25",
+     "expected": 3.2533,
+     "delta_bp": -33.15,
+     "p_hike": 0,
+     "p_hold": 0.0,
+     "p_cut": 1.0,
+     "moves": {
+      "-50": 0.326,
+      "-25": 0.674
+     },
+     "levels": {
+      "3.25": 0.987,
+      "3.50": 0.013
+     },
+     "method": "kofr_futures",
+     "in_range": true
+    },
+    {
+     "date": "2027-04-09",
+     "expected": 4.0857,
+     "delta_bp": 83.25,
+     "p_hike": 1.0,
+     "p_hold": 0.0,
+     "p_cut": 0,
+     "moves": {
+      "75": 0.6702,
+      "100": 0.3298
+     },
+     "levels": {
+      "4.00": 0.6571,
+      "4.25": 0.3429
+     },
+     "method": "kofr_futures",
+     "in_range": true
+    },
+    {
+     "date": "2027-05-27",
+     "expected": 3.3469,
+     "delta_bp": -73.89,
+     "p_hike": 0,
+     "p_hold": 0.0,
+     "p_cut": 1.0,
+     "moves": {
+      "-75": 0.9554,
+      "-50": 0.0446
+     },
+     "levels": {
+      "3.25": 0.6125,
+      "3.50": 0.3875
+     },
+     "method": "kofr_futures",
+     "in_range": true
+    },
+    {
+     "date": "2027-07-15",
+     "expected": 3.7865,
+     "delta_bp": 43.96,
+     "p_hike": 1.0,
+     "p_hold": 0.0,
+     "p_cut": 0,
+     "moves": {
+      "25": 0.2415,
+      "50": 0.7585
+     },
+     "levels": {
+      "3.75": 0.854,
+      "4.00": 0.146
+     },
+     "method": "kofr_futures",
+     "in_range": true
+    },
+    {
+     "date": "2027-08-26",
+     "expected": 3.9283,
+     "delta_bp": 14.18,
+     "p_hike": 0.5673,
+     "p_hold": 0.4327,
+     "p_cut": 0,
+     "moves": {
+      "0": 0.4327,
+      "25": 0.5673
+     },
+     "levels": {
+      "3.75": 0.2868,
+      "4.00": 0.7132
+     },
+     "method": "kofr_futures",
+     "in_range": true
+    }
+   ],
+   "used": [
+    {
+     "month": "2026-12",
+     "start": "2026-09-16",
+     "end": "2026-12-15",
+     "price": 96.88,
+     "rate": 3.12,
+     "avg": 3.1079,
+     "past_days": 79,
+     "future_days": 12,
+     "volume": 0,
+     "oi": 391
+    },
+    {
+     "month": "2027-01",
+     "start": "2026-10-21",
+     "end": "2027-01-19",
+     "price": 96.675,
+     "rate": 3.325,
+     "avg": 3.3113,
+     "past_days": 44,
+     "future_days": 47,
+     "volume": 0,
+     "oi": 70
+    },
+    {
+     "month": "2027-02",
+     "start": "2026-11-18",
+     "end": "2027-02-16",
+     "price": 96.54,
+     "rate": 3.46,
+     "avg": 3.4452,
+     "past_days": 16,
+     "future_days": 75,
+     "volume": 0,
+     "oi": 40
+    },
+    {
+     "month": "2027-03",
+     "start": "2026-12-16",
+     "end": "2027-03-16",
+     "price": 96.615,
+     "rate": 3.385,
+     "avg": 3.3708,
+     "past_days": 0,
+     "future_days": 91,
+     "volume": 0,
+     "oi": 10
+    },
+    {
+     "month": "2027-04",
+     "start": "2027-01-20",
+     "end": "2027-04-20",
+     "price": 96.385,
+     "rate": 3.615,
+     "avg": 3.5988,
+     "past_days": 0,
+     "future_days": 91,
+     "volume": 0,
+     "oi": 0
+    },
+    {
+     "month": "2027-05",
+     "start": "2027-02-17",
+     "end": "2027-05-18",
+     "price": 96.3,
+     "rate": 3.7,
+     "avg": 3.683,
+     "past_days": 0,
+     "future_days": 91,
+     "volume": 0,
+     "oi": 0
+    },
+    {
+     "month": "2027-06",
+     "start": "2027-03-17",
+     "end": "2027-06-15",
+     "price": 96.22,
+     "rate": 3.78,
+     "avg": 3.7623,
+     "past_days": 0,
+     "future_days": 91,
+     "volume": 0,
+     "oi": 0
+    },
+    {
+     "month": "2027-09",
+     "start": "2027-06-16",
+     "end": "2027-09-14",
+     "price": 96.255,
+     "rate": 3.745,
+     "avg": 3.7276,
+     "past_days": 0,
+     "future_days": 91,
+     "volume": 0,
+     "oi": 0
+    }
+   ],
+   "skipped": [],
+   "spread": 0.05,
+   "r0": 3.25,
+   "asof": "2026-12-03",
+   "fit_bp": [
+    -12.24,
+    -126.39,
+    -9.5,
+    12.39,
+    -5.46,
+    1.53,
+    0.06,
+    -0.01
+   ],
+   "spread_how": "KOFR−기준금리 60일 중앙값(41일)",
+   "price_date": "2026-12-03"
+  },
+  "blend_experimental": {
+   "weight_kofr": 0.5,
+   "meetings": [
+    {
+     "date": "2027-01-14",
+     "expected": 3.4174,
+     "delta_bp": 16.74,
+     "p_hike": 0.5,
+     "p_hold": 0.5,
+     "p_cut": 0.0,
+     "moves": {
+      "0": 0.5,
+      "25": 0.3305,
+      "50": 0.1695
+     },
+     "levels": {
+      "3.25": 0.5,
+      "3.50": 0.3305,
+      "3.75": 0.1695
+     },
+     "method": "blend",
+     "in_range": true,
+     "source": "CD·KOFR 선물 혼합"
+    }
+   ]
+  },
+  "cd_short": null,
+  "kofr_ois": {
+   "curve": {
+    "w1": {
+     "label": "1주",
+     "tenor_days": 7,
+     "cd_date": "2026-12-02",
+     "cd": 3.27,
+     "spread": -0.0058,
+     "n_obs": 947,
+     "ois": 3.2758
+    },
+    "w2": {
+     "label": "2주(15일)",
+     "tenor_days": 15,
+     "cd_date": "2026-12-02",
+     "cd": 3.29,
+     "spread": 0.0265,
+     "n_obs": 941,
+     "ois": 3.2635
+    },
+    "m1": {
+     "label": "1개월",
+     "tenor_days": 30,
+     "cd_date": "2026-12-02",
+     "cd": 3.32,
+     "spread": 0.0553,
+     "n_obs": 931,
+     "ois": 3.2647
+    },
+    "m3": {
+     "label": "3개월",
+     "tenor_days": 91,
+     "cd_date": "2026-12-03",
+     "cd": 3.41,
+     "spread": 0.1129,
+     "n_obs": 1164,
+     "ois": 3.2971
+    }
+   },
+   "next": null,
+   "path": [
+    {
+     "meeting": "2027-01-14",
+     "source": "3개월 OIS",
+     "post_days": 50,
+     "tenor_days": 91,
+     "kofr_base": 0.05,
+     "expected": 3.2447,
+     "delta_bp": -0.53,
+     "tail_assumed": [
+      "2027-02-25"
+     ],
+     "p_hike": 0,
+     "p_cut": 0.0211,
+     "p_hold": 0.9789,
+     "tail_unscheduled": []
+    }
+   ],
+   "later_est": {
+    "later": [
+     {
+      "date": "2027-02-25",
+      "late": "2027-02-25",
+      "delta_bp": [
+       -0.1,
+       -0.1
+      ],
+      "p_hike": [
+       0,
+       0
+      ]
+     }
+    ],
+    "targets": [
+     {
+      "date": "2027-01-14",
+      "late": "2027-01-14",
+      "delta_bp": [
+       -0.5,
+       -0.5
+      ],
+      "p_hike": [
+       0,
+       0
+      ]
+     }
+    ],
+    "basis": "3개월 OIS 한 식, 회의별 변화폭 최소(참고 추정·가정 의존)"
+   },
+   "kofr_base_how": "KOFR−기준금리 60일 중앙값(41일)"
+  },
+  "qual_mix": {
+   "meeting": "2027-01-14",
+   "qual": {
+    "p_hike": 0.58,
+    "p_hold": 0.4,
+    "p_cut": 0.02
+   },
+   "reason": "근원물가 3%·강한 성장에 점도표 상향, 가계부채 부담은 속도조절 요인",
+   "generated": "2026-12-04T09:35+09:00",
+   "w10": {
+    "p_hike": 0.058,
+    "p_hold": 0.921,
+    "p_cut": 0.021
+   },
+   "w20": {
+    "p_hike": 0.116,
+    "p_hold": 0.8631,
+    "p_cut": 0.0209
+   }
+  }
+ },
+ "spreads": {
+  "cd91": {
+   "value": 0.18,
+   "how": "동결 국면 중앙값(367일)"
+  },
+  "msb91": {
+   "value": -0.035,
+   "how": "동결 국면 중앙값(367일)"
+  },
+  "msb1y": {
+   "value": -0.09,
+   "how": "동결 국면 중앙값(367일)"
+  },
+  "msb2y": {
+   "value": -0.055,
+   "how": "동결 국면 중앙값(367일)"
+  },
+  "ktb1y": {
+   "value": -0.042,
+   "how": "동결 국면 중앙값(367일)"
+  },
+  "ktb3y": {
+   "value": -0.095,
+   "how": "동결 국면 중앙값(367일)"
+  },
+  "kofr": {
+   "value": 0.041,
+   "how": "동결 국면 중앙값(367일)"
+  },
+  "ois3m": {
+   "value": 0.0,
+   "how": "기본 가정(이력 부족)"
+  },
+  "ois6m": {
+   "value": 0.0,
+   "how": "기본 가정(이력 부족)"
+  },
+  "ois9m": {
+   "value": 0.0,
+   "how": "기본 가정(이력 부족)"
+  },
+  "ois1y": {
+   "value": 0.0,
+   "how": "기본 가정(이력 부족)"
+  }
+ }
+}
