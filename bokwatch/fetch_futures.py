@@ -50,7 +50,12 @@ def fetch_day(day: date, key: str) -> list[dict]:
         try:
             r = requests.get(URL, params={"basDd": day.strftime("%Y%m%d")}, headers={"AUTH_KEY": key}, timeout=60)
             r.raise_for_status()
-            return parse_items(r.json().get("OutBlock_1") or [], day.isoformat())
+            payload = r.json()
+            if not isinstance(payload, dict) or not isinstance(payload.get("OutBlock_1"), list):
+                raise KrxError("KRX 응답 스키마 오류 — OutBlock_1 배열 없음")
+            return parse_items(payload["OutBlock_1"], day.isoformat())
+        except KrxError:
+            raise  # A malformed payload is not a holiday and should not be retried.
         except Exception as e:  # 키가 오류 문구에 섞이지 않게 지운다
             err = f"{type(e).__name__}: {str(e).replace(key, '***')}"
             time.sleep(2 ** i)
