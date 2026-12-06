@@ -6,6 +6,8 @@ This file is installed explicitly; fetching main never replaces the local runner
 """
 from __future__ import annotations
 
+import csv
+import io
 import json
 import os
 import subprocess
@@ -119,6 +121,7 @@ def run_collection(repo: Path, env: dict, timeout: int) -> int:
 
 
 def publish(repo: Path) -> None:
+    ensure_futures_history(repo)
     git(repo, "add", "-A", "--", "data", "site")
     changed = git(repo, "diff", "--cached", "--quiet", check=False).returncode
     if changed == 1:
@@ -134,6 +137,19 @@ def publish(repo: Path) -> None:
             return
         if attempt == 2:
             raise RuntimeError(f"push 실패(로컬 커밋 보존): {result.stderr[-1000:]}")
+
+
+def ensure_futures_history(repo: Path) -> None:
+    """Block publication if a transient API response removed known contracts."""
+    old = git(repo, "show", "HEAD:data/futures.csv", check=False)
+    if old.returncode:
+        return  # Not present in an older clone yet.
+    previous = {(row["date"], row["month"]) for row in csv.DictReader(io.StringIO(old.stdout))}
+    with (repo / "data/futures.csv").open(encoding="utf-8", newline="") as stream:
+        current = {(row["date"], row["month"]) for row in csv.DictReader(stream)}
+    missing = previous - current
+    if missing:
+        raise RuntimeError(f"기존 KRX 관측 {len(missing)}행 누락: 부분 결과를 보존하고 게시 중단")
 
 
 def main() -> int:

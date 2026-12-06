@@ -55,6 +55,20 @@ def test_skip_still_pushes_committed_pending_data(repos):
     assert task.git(repo, "rev-parse", "HEAD").stdout == task.git(remote, "rev-parse", "main").stdout
 
 
+def test_publication_rejects_deleted_krx_observations(repos):
+    repo, remote = repos
+    path = repo / "data/futures.csv"
+    path.write_text("date,month,settle\n2026-12-04,2026-12,96.885\n", encoding="utf-8")
+    task.git(repo, "add", "data/futures.csv")
+    task.git(repo, "commit", "-m", "existing observations")
+    path.write_text("date,month,settle\n", encoding="utf-8")
+    remote_head = task.git(remote, "rev-parse", "main").stdout
+    with pytest.raises(RuntimeError, match="기존 KRX 관측 1행 누락"):
+        task.publish(repo)
+    assert task.git(remote, "rev-parse", "main").stdout == remote_head
+    assert path.read_text(encoding="utf-8") == "date,month,settle\n"
+
+
 def test_conflicting_remote_keeps_local_commit_and_aborts_rebase(repos, tmp_path):
     repo, remote = repos
     other = tmp_path / "other"

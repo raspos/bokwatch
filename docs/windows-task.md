@@ -42,6 +42,9 @@ remain in `site/data/status.json` and produce a nonzero local task result even
 when the remaining data can be published. A timeout or failed final build keeps
 partial files for inspection and does not publish them. On Windows, timeout
 cleanup kills the collector's process tree, including its current child process.
+Publication also stops if the collection removes existing KRX observation keys.
+The KRX collector preserves a known trading day's prices on an empty response
+and marks the source as failed, instead of replacing those observations with zero rows.
 `log.txt` records stages and exit status; `run_daily.out` contains current full
 output, and earlier output is archived under `history/`.
 

@@ -100,8 +100,12 @@ def main(argv=None) -> int:
         if d.weekday() < 5 and (d.isoformat() not in have or d >= today - timedelta(days=a.days)):
             try:
                 new = fetch_day(d, key)
-                rows = [r for r in rows if r["date"] != d.isoformat()] + new
-                got += len(new)
+                if new:
+                    rows = [r for r in rows if r["date"] != d.isoformat()] + new
+                    got += len(new)
+                elif d.isoformat() in have:
+                    # An empty API response is not a deletion of known observations.
+                    errors.append(f"{d}: 빈 응답 — 기존 선물 가격 유지")
             except KrxError as e:
                 errors.append(f"{d}: {e}")
                 if len(errors) >= 5:
