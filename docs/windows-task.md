@@ -25,6 +25,8 @@ Use Python 3.12's `pythonw.exe` with the installed `run_task.py` as argument
 and `.bokwatch-task` as the working directory. Set the scheduler's instance
 policy to `IgnoreNew`, and its execution limit to at least 50 minutes, allowing
 the 40 minute collection budget plus Git operations and orderly cleanup.
+Use task priority 6 (normal); the previous task used priority 7 and its live
+Python process ran at `BelowNormal` priority.
 The runner also holds an OS file lock, so manual invocations cannot overlap.
 All subprocesses run without console windows. Keep the existing daily trigger
 and account; running while the PC sleeps still depends on the scheduler's wake
