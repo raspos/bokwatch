@@ -83,6 +83,9 @@ v = s.summarize({krx:{...old, ok:true}}, {ok:true}, built);
 assert.equal(v.label, '갱신 완료'); assert.equal(v.alerts.length,0);
 v = s.summarize({krx:{...old,last_success:'2026-12-07T11:00+09:00'}}, {ok:true}, built);
 assert.equal(v.alerts.length,0);
+v = s.summarize({krx:{...old,ok:true,last_success:'2026-12-07T11:00+09:00'}},
+  {ok:true,state:'partial',last_attempt:'2026-12-07T10:00+09:00',failed_steps:['KOFR 선물(KRX)']}, built);
+assert.equal(v.alerts.length,0); assert.equal(v.label,'갱신 완료');
 v = s.summarize({}, {ok:false,last_attempt:built,last_success:'2026-12-06T18:46+09:00'}, built);
 assert.equal(v.failed,true); assert.equal(v.alerts[0].bad,true);
 assert.match(v.alerts[0].text,/전체 갱신 실패/);
