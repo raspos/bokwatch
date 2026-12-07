@@ -124,3 +124,18 @@ def test_authentication_and_request_limits_are_not_retried(monkeypatch, code):
         futures.fetch_day(date(2026, 12, 4), "test-only")
     assert len(calls) == 1
     assert error.value.reason == ("rate_limit" if code == 429 else "authentication")
+
+
+def test_request_limit_stops_the_whole_date_range(monkeypatch):
+    calls = []
+    monkeypatch.setenv("KRX_API_KEY", "test-only")
+    monkeypatch.setattr(futures, "now_kst", lambda: datetime(2026, 12, 7, tzinfo=timezone.utc))
+    monkeypatch.setattr(futures, "load_futures", lambda: [])
+    def limited(*args):
+        calls.append(1)
+        raise futures.KrxError("HTTP 429", "rate_limit")
+    monkeypatch.setattr(futures, "fetch_day", limited)
+    monkeypatch.setattr(futures, "save_futures", lambda rows: None)
+    monkeypatch.setattr(futures, "record_status", lambda *args, **kw: None)
+    assert futures.main(["--days", "10"]) == 1
+    assert len(calls) == 1

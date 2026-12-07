@@ -130,7 +130,7 @@ def main(argv=None) -> int:
             except KrxError as e:
                 errors.append(f"{d}: {e}")
                 reasons.append(e.reason)
-                if len(errors) >= 5:
+                if e.reason in ("authentication", "rate_limit") or len(errors) >= 5:
                     break
         d += timedelta(days=1)
     save_futures(rows)
