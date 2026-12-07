@@ -27,7 +27,9 @@ LISTED = date(2022, 3, 28)
 
 
 class KrxError(RuntimeError):
-    pass
+    def __init__(self, message, reason="connection"):
+        super().__init__(message)
+        self.reason = reason
 
 
 def parse_items(items: list[dict], day: str) -> list[dict]:
@@ -49,11 +51,19 @@ def fetch_day(day: date, key: str) -> list[dict]:
     for i in range(3):
         try:
             r = requests.get(URL, params={"basDd": day.strftime("%Y%m%d")}, headers={"AUTH_KEY": key}, timeout=60)
+            if getattr(r, "status_code", None) in (401, 403, 429):
+                raise KrxError(f"KRX HTTP {r.status_code}", "rate_limit" if r.status_code == 429 else "authentication")
             r.raise_for_status()
             payload = r.json()
             if not isinstance(payload, dict) or not isinstance(payload.get("OutBlock_1"), list):
-                raise KrxError("KRX 응답 스키마 오류 — OutBlock_1 배열 없음")
-            return parse_items(payload["OutBlock_1"], day.isoformat())
+                raise KrxError("KRX 응답 스키마 오류 — OutBlock_1 배열 없음", "schema")
+            items = payload["OutBlock_1"]
+            if any(it.get("BAS_DD") and it["BAS_DD"] != day.strftime("%Y%m%d") for it in items):
+                raise KrxError("KRX 응답 관측일 불일치", "observation_date")
+            rows = parse_items(items, day.isoformat())
+            if items and not rows:
+                raise KrxError("KRX 원자료에 KOFR 계약 없음", "product_missing")
+            return rows
         except KrxError:
             raise  # A malformed payload is not a holiday and should not be retried.
         except Exception as e:  # 키가 오류 문구에 섞이지 않게 지운다
@@ -91,16 +101,19 @@ def main(argv=None) -> int:
     ap.add_argument("--full", action="store_true")
     ap.add_argument("--days", type=int, default=10)
     a = ap.parse_args(argv)
+    rows = load_futures()
     key = os.environ.get("KRX_API_KEY", "").strip()
     if not key:
-        record_status("krx", False, "KRX_API_KEY 없음 — 직전 선물 가격 유지")
+        last = max((r["date"] for r in rows), default=None)
+        record_status("krx", False, "KRX_API_KEY 없음 — 직전 선물 가격 유지", state="retained" if rows else "pending",
+                      reason="configuration", data_asof=last, retained_rows=sum(r["date"] == last for r in rows))
         print("KRX_API_KEY 없음", file=sys.stderr)
         return 1
-    rows = load_futures()
     have = {r["date"] for r in rows}
     today = now_kst().date()
     start = LISTED if a.full else today - timedelta(days=a.days)
     got, errors, d = 0, [], start
+    empty_unseen, reasons = [], []
     while d < today:
         if d.weekday() < 5 and (d.isoformat() not in have or d >= today - timedelta(days=a.days)):
             try:
@@ -111,14 +124,26 @@ def main(argv=None) -> int:
                 elif d.isoformat() in have:
                     # An empty API response is not a deletion of known observations.
                     errors.append(f"{d}: 빈 응답 — 기존 선물 가격 유지")
+                    reasons.append("empty_response")
+                else:
+                    empty_unseen.append(d.isoformat())
             except KrxError as e:
                 errors.append(f"{d}: {e}")
-                if len(errors) >= 5:
+                reasons.append(e.reason)
+                if e.reason in ("authentication", "rate_limit") or len(errors) >= 5:
                     break
         d += timedelta(days=1)
     save_futures(rows)
     last = max((r["date"] for r in rows), default="없음")
-    record_status("krx", not errors, "; ".join(errors[:3]) or f"KOFR 선물 {got}행 수신, 최신 {last}")
+    # An unseen empty weekday is not proof of a holiday or a successful update.
+    pending = [day for day in empty_unseen if last == "없음" or day > last]
+    if pending:
+        errors.append(f"{max(pending)}: 자료 미확인 — 휴장·미공표 여부 미확정")
+        reasons.append("data_pending")
+    record_status("krx", not errors, "; ".join(errors[:3]) or f"KOFR 선물 {got}행 수신, 최신 {last}",
+                  state="retained" if errors and rows else "pending" if errors else "ok",
+                  reason=reasons[0] if reasons else None, data_asof=None if last == "없음" else last,
+                  retained_rows=sum(r["date"] == last for r in rows) if errors else 0)
     print(f"KOFR 선물 {got}행 수신, 최신 {last}" + (f", 오류 {len(errors)}건" if errors else ""))
     return 0 if not errors else 1
 

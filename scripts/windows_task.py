@@ -173,11 +173,16 @@ def main() -> int:
             log(f"수집 실패(코드 {code}): 변경을 보존하고 게시 중단")
             return code
         publish(repo)
+        update_path = repo / "site/data/update.json"
+        if update_path.exists() and json.loads(update_path.read_text(encoding="utf-8")).get("ok") is False:
+            log("전체 갱신 실패 기록 유지: 운영 갱신 확인 필요")
+            return 1
         status = json.loads((repo / "site/data/status.json").read_text(encoding="utf-8"))
         failed = [key for key, value in status.items() if value.get("ok") is False]
         if failed:
-            log(f"게시 완료, 수집 실패 데이터원: {failed} (상태 파일 유지)")
-            return 1
+            log(f"게시 완료, 일부 자료 갱신 보류: {failed} (오류·마지막 정상 시각 유지)")
+        # Source availability is reported in status.json, not as a failed publication.
+        # Collection/build/timeout and Git failures still return a nonzero result.
         return 0
 
 

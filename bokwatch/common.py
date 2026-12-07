@@ -87,18 +87,41 @@ def write_json(path: Path, obj) -> None:
 STATUS = SITE_DATA / "status.json"
 
 
-def record_status(source: str, ok: bool, message: str = "") -> None:
+def record_status(source: str, ok: bool, message: str = "", **details) -> None:
     """데이터원별 수집 결과. 실패해도 last_success는 유지한다."""
     st = read_json(STATUS, {}) or {}
     cur = st.get(source, {})
     t = now_kst().isoformat(timespec="minutes")
+    if cur.get("ok") is False and cur.get("last_attempt"):
+        cur.setdefault("last_failure", cur["last_attempt"])
     cur["last_attempt"] = t
     cur["ok"] = ok
     cur["message"] = redact(message)[:300]
+    # Replace source-specific diagnostics, so a later success cannot retain an old error.
+    for field in ("state", "reason", "data_asof", "retained_rows"):
+        cur.pop(field, None)
+    cur.update(details)
     if ok:
         cur["last_success"] = t
+    else:
+        cur["last_failure"] = t
     st[source] = cur
     write_json(STATUS, st)
+
+
+def record_update(ok: bool, failed_steps=()) -> dict:
+    """Pipeline/build result, independent of individual source availability."""
+    path = SITE_DATA / "update.json"
+    cur = read_json(path, {}) or {}
+    t = now_kst().isoformat(timespec="minutes")
+    sources = read_json(STATUS, {}) or {}
+    failed_sources = [k for k, v in sources.items() if v.get("ok") is False]
+    cur.update(ok=ok, state="failed" if not ok else "partial" if failed_sources or failed_steps else "ok",
+               last_attempt=t, failed_sources=failed_sources, failed_steps=list(failed_steps))
+    if ok:
+        cur["last_success"] = t
+    write_json(path, cur)
+    return cur
 
 
 def all_meetings(cfg: dict) -> list[date]:
