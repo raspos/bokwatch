@@ -38,13 +38,23 @@ it before collecting. Global Git settings are never changed.
 
 The full pipeline runs once per KST date using `SKIP_IF_DONE_TODAY=1`.
 A previous source error does not trigger duplicate AI runs. Source failures
-remain in `site/data/status.json` and produce a nonzero local task result even
-when the remaining data can be published. A timeout or failed final build keeps
+remain in `site/data/status.json`, with the last normal and failed attempt times.
+`site/data/update.json` records the pipeline result separately: a completed build
+with a held source is `partial`, not a failed publication, and the PC task returns
+zero after a successful push. A timeout, failed final build, retained overall
+failure, or failed Git operation still produces a nonzero task result. A timeout or failed final build keeps
 partial files for inspection and does not publish them. On Windows, timeout
 cleanup kills the collector's process tree, including its current child process.
 Publication also stops if the collection removes existing KRX observation keys.
 The KRX collector preserves a known trading day's prices on an empty response
 and marks the source as failed, instead of replacing those observations with zero rows.
+An unseen empty weekday is unconfirmed availability, not proof of a holiday or
+successful collection. Older empty dates followed by received newer observations
+do not on their own imply a current hold. The public header distinguishes
+`갱신 완료`, `갱신 완료 · 일부 자료 보류`, and `전체 갱신 실패`; held sources show
+the observation date, retained contracts, and last normal collection time without
+internal exception text. A failed push cannot update a static website, so a
+50-hour overdue warning also remains visible from its last published completion.
 `log.txt` records stages and exit status; `run_daily.out` contains current full
 output, and earlier output is archived under `history/`.
 

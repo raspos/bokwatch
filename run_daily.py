@@ -3,7 +3,7 @@
   python run_daily.py
 
 순서: 시장금리 → KOFR 선물 → 한은 홈페이지 → 연합뉴스 RSS → 네이버 → 지표 일정·실제치 → 빌드 → AI 태깅·종합 → 빌드(확률 기록)
-단계가 실패해도 다음 단계로 넘어간다. 실패한 데이터원은 직전 값을 유지하고 화면 상단에 '갱신 실패'로 뜬다.
+단계가 실패해도 다음 단계로 넘어간다. 전체 갱신 결과와 직전 값을 유지하는 개별 데이터원 상태를 따로 기록한다.
 GitHub Actions(daily.yml)와 PC 예약 작업이 같은 스크립트를 쓴다.
 """
 from __future__ import annotations
@@ -55,7 +55,10 @@ def main() -> int:
             failed.append(label)
     print("실패 단계: " + (", ".join(failed) if failed else "없음"))
     # 마지막 빌드가 실패하면 화면이 갱신되지 않으므로 그때만 오류로 끝낸다
-    return 1 if "빌드·확률 기록" in failed else 0
+    from bokwatch.common import record_update
+    ok = "빌드·확률 기록" not in failed
+    record_update(ok, failed)
+    return 0 if ok else 1
 
 
 if __name__ == "__main__":

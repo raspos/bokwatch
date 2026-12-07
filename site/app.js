@@ -112,6 +112,7 @@
     D.stmtCh = stmtCh;
     D.probEv = probEv;
     D.lab = labSt;
+    D.update = await getJSON("data/update.json");
     initRep(awmSeries);
   }
   // 대표 확률 모형: m5 = BOK WATCH 종합 예측(합성 OIS 50% + 통안채 91일 50%), ois = 합성 KOFR OIS 단독.
@@ -159,16 +160,15 @@
   const prevDate = (date) => { const ix = D.meta.snapshots || []; const i = ix.indexOf(date); return i > 0 ? ix[i - 1] : null; };
 
   // ------------------------------------------------------------ 헤더·경고
-  const SRC_NAMES = { ecos: "ECOS 시장금리", cdcurve: "금투협 CD 단기물", krx: "KRX KOFR 선물", bok: "한은 홈페이지", news: "연합뉴스 RSS",
-    naver: "네이버 뉴스", events: "경제지표 일정", ai: "AI 정성 판단", decision: "결정 예측 모형" };
+  const SRC_NAMES = BokwatchStatus.names;
   function freshPill(built) {
     const st = D.status || {};
-    const failed = Object.values(st).some((v) => v && v.ok === false);
+    const state = BokwatchStatus.summarize(st, D.update, built);
     const lines = Object.entries(SRC_NAMES).filter(([k]) => st[k]).map(([k, n]) =>
-      `${st[k].ok === false ? "✕" : "✓"} ${n}: ${st[k].last_success ? stamp(st[k].last_success) : "성공 기록 없음"}${st[k].ok === false ? " (최근 시도 실패)" : ""}`);
+      `${BokwatchStatus.failed(st[k]) ? "△" : "✓"} ${n}: ${st[k].last_success ? stamp(st[k].last_success) : "성공 기록 없음"}${BokwatchStatus.failed(st[k]) ? " (갱신 보류·기존값 유지)" : ""}`);
     return h("span", { class: "fresh", title: `매일 오전(10시 전후) 자동 갱신\n${lines.join("\n")}`, tabindex: 0 },
-      h("i", { class: `fdot ${freshCls(built, failed)}` }), "갱신 ", h("b", {}, stamp(built)), h("span", { class: "rel" }, rel(built)),
-      failed ? h("span", { class: "badge warn" }, "일부 실패") : "");
+      h("i", { class: `fdot ${state.failed ? "bad" : state.partial ? "late" : freshCls(built, false)}` }),
+      state.label + " ", h("b", {}, stamp(built)), h("span", { class: "rel" }, rel(built)));
   }
 
   function renderHeader(snap) {
@@ -196,11 +196,9 @@
     $("#meta").replaceChildren(...kids);
 
     const al = [];
-    const names = { ecos: "ECOS 시장금리", news: "연합뉴스 RSS", bok: "한은 홈페이지", events: "경제지표 일정", naver: "네이버 뉴스 API", ai: "AI 정성 판단" };
-    for (const [k, v] of Object.entries(D.status || {})) {
-      if (v && v.ok === false) al.push(h("div", { class: "alert bad" },
-        `갱신 실패 — ${names[k] || k}: ${v.message || "원인 미상"} · 마지막 성공 ${v.last_success ? v.last_success.replace("T", " ") : "없음"}`));
-    }
+    const names = SRC_NAMES;
+    for (const a of BokwatchStatus.summarize(D.status, D.update, m.built).alerts)
+      al.push(h("div", { class: a.bad ? "alert bad" : "alert" }, a.text));
     const never = Object.keys(names).filter((k) => !D.status || !D.status[k]).map((k) => names[k]);
     if (never.length) al.push(h("div", { class: "alert" }, `수집 기록 없음: ${never.join(", ")} (자동 갱신 첫 실행 전)`));
     $("#alerts").replaceChildren(...al);

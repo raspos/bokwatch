@@ -104,6 +104,20 @@ def test_failure_does_not_publish_partial_output(repos, tmp_path, monkeypatch):
     assert (repo / "data/rates.csv").read_text(encoding="utf-8") == "partial\n"
 
 
+def test_published_source_hold_is_not_a_failed_task(repos, tmp_path, monkeypatch):
+    repo, remote = repos
+    env_file = tmp_path / "keys.env"
+    env_file.touch()
+    (tmp_path / "settings.json").write_text(json.dumps({"env_file": str(env_file)}), encoding="utf-8")
+    def collect(*args):
+        (repo / "site/data/status.json").write_text(json.dumps({"krx": {"ok": False, "last_success": "2026-12-06T18:46+09:00"}}), encoding="utf-8")
+        return 0
+    monkeypatch.setattr(task, "run_collection", collect)
+    assert task.main() == 0
+    assert task.git(repo, "rev-parse", "HEAD").stdout == task.git(remote, "rev-parse", "main").stdout
+    assert json.loads((repo / "site/data/status.json").read_text())["krx"]["ok"] is False
+
+
 def test_lock_prevents_overlap_and_recovers_after_release(tmp_path):
     path = tmp_path / "run.lock"
     with task.execution_lock(path):
