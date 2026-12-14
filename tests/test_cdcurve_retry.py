@@ -1,0 +1,76 @@
+from datetime import date, datetime
+from unittest.mock import Mock
+
+import pytest
+import requests
+
+from bokwatch import fetch_cdcurve as cd
+
+
+def response(status=200, text="<message></message>", **headers):
+    return Mock(status_code=status, headers=headers, text=text)
+
+
+def quote():
+    cols = ["AAA", "당일", "5사 평균", "1", "2", "3", "4", "5", "6"]
+    values = "".join(f"<val{i}>{v}</val{i}>" for i, v in enumerate(cols, 1))
+    return response(text=f"<message><BISComDspDatDTO>{values}</BISComDspDatDTO></message>")
+
+
+@pytest.fixture
+def local(monkeypatch, tmp_path):
+    session, status = Mock(), Mock()
+    monkeypatch.setattr(cd.requests, "Session", lambda: session)
+    monkeypatch.setattr(cd.time, "sleep", lambda _: None)
+    monkeypatch.setattr(cd, "CSV_PATH", tmp_path / "cd_curve.csv")
+    monkeypatch.setattr(cd, "record_status", status)
+    monkeypatch.setattr(cd, "now_kst", lambda: datetime(2026, 12, 14, 12))
+    monkeypatch.setattr(cd.sys, "argv", ["fetch_cdcurve"])
+    cd.save({"2026-12-11": dict(date="2026-12-11", source=cd.SOURCE,
+                                **{t: 3 for t in cd.TENORS})})
+    return session, status
+
+
+@pytest.mark.parametrize("error,limit", [
+    (requests.ConnectTimeout(), 2), (requests.ReadTimeout(), 2),
+    (requests.exceptions.SSLError(), 1), (response(403), 1),
+    (response(429), 1), (response(503, **{"Retry-After": "60"}), 1),
+    (response(502), 2), (response(text="<html>unavailable</html>"), 1),
+])
+def test_outage_stops_the_whole_window_and_preserves_previous_data(local, error, limit):
+    s, status = local
+    before = cd.CSV_PATH.read_bytes()
+    s.post.side_effect = [error] * 40
+    assert cd.main() == 1
+    assert s.post.call_count == limit
+    assert cd.CSV_PATH.read_bytes() == before
+    assert status.call_args.args[:2] == ("cdcurve", False)
+    assert status.call_args.kwargs["data_asof"] == "2026-12-11"
+    s.close.assert_called_once()
+
+
+def test_temporary_outage_can_recover_on_one_read_retry(local):
+    s, _ = local
+    s.post.side_effect = [requests.ConnectTimeout(), quote()]
+    assert cd.fetch_day(date(2026, 12, 11), s)["y1"] == 6
+    assert s.post.call_count == 2
+
+
+def test_a_later_error_does_not_report_the_window_as_success(local):
+    s, status = local
+    s.post.side_effect = [quote(), response(429)]
+    assert cd.main() == 1
+    assert s.post.call_count == 2
+    assert status.call_args.args[1] is False
+    assert len(cd.load_curve()) == 2
+
+
+def test_no_publication_today_allowed_but_missing_known_day_fails(local, monkeypatch):
+    s, status = local
+    s.post.return_value = response()
+    monkeypatch.setattr(cd.sys, "argv", ["fetch_cdcurve", "--days", "0"])
+    assert cd.main() == 0
+    assert status.call_args.kwargs["data_asof"] == "2026-12-11"
+    monkeypatch.setattr(cd.sys, "argv", ["fetch_cdcurve", "--days", "3"])
+    assert cd.main() == 1
+    assert status.call_args.args[1] is False

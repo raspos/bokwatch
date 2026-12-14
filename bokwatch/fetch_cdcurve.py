@@ -46,19 +46,33 @@ def parse_day(xml: str, day: str) -> dict | None:
 
 
 def fetch_day(day: date, session: requests.Session) -> dict | None:
-    err = None
-    for i in range(3):
+    # Dates share one endpoint. Never multiply an outage across the entire calendar.
+    for attempt in range(2):
         try:
-            r = session.post(URL, data=BODY.format(day=day.strftime("%Y%m%d")).encode("utf-8"), timeout=30,
+            r = session.post(URL, data=BODY.format(day=day.strftime("%Y%m%d")).encode("utf-8"),
+                             timeout=(8, 30), allow_redirects=False,
                              headers={"Content-Type": "text/xml; charset=UTF-8", "User-Agent": "Mozilla/5.0",
                                       "Referer": "https://www.kofiabond.or.kr/"})
-            r.raise_for_status()
-            r.encoding = "utf-8"
-            return parse_day(r.text, day.isoformat())
-        except Exception as e:
-            err = f"{type(e).__name__}: {e}"
-            time.sleep(2 * (i + 1))
-    raise RuntimeError(err)
+        except requests.exceptions.SSLError:
+            raise RuntimeError("TLS 인증 실패") from None
+        except (requests.Timeout, requests.ConnectionError) as e:
+            if attempt:
+                raise RuntimeError(type(e).__name__) from None
+            time.sleep(2)
+            continue
+        if r.status_code != 200:
+            if not attempt and r.status_code in (502, 503, 504) and "Retry-After" not in r.headers:
+                time.sleep(2)
+                continue
+            raise RuntimeError(f"HTTP {r.status_code}")
+        r.encoding = "utf-8"
+        parsed = parse_day(r.text, day.isoformat())
+        if parsed is None:
+            # A holiday can have an empty XML response. A proxy page or a
+            # broken previously published trading day is not a holiday.
+            if not re.search(r"<message(?:\s|>)", r.text) or "</message>" not in r.text:
+                raise RuntimeError("협회 응답 형식 불일치")
+        return parsed
 
 
 def load_curve() -> dict[str, dict]:
@@ -85,35 +99,38 @@ def main() -> int:
     today = now_kst().date()
     start = FIRST if a.full else today - timedelta(days=a.days)
     s = requests.Session()
-    got, fails, day = 0, 0, start
+    got, day = 0, start
     try:
         while day <= today:
             if day.weekday() < 5 and (a.full is False or day.isoformat() not in rows):
-                try:
-                    r = fetch_day(day, s)
-                    if r:
-                        rows[r["date"]] = r
-                        got += 1
-                except RuntimeError as e:
-                    fails += 1
-                    print(f"{day} 실패: {e}", file=sys.stderr)
-                    if fails >= 10:
-                        raise
+                r = fetch_day(day, s)
+                if r:
+                    rows[r["date"]] = r
+                    got += 1
+                elif day.isoformat() in rows:
+                    raise RuntimeError(f"{day} 기존 관측일의 수익률 확인 불가")
                 time.sleep(0.15)
                 if got and got % 100 == 0:
                     save(rows)
                     print(f"{day} 까지 {got}일", flush=True)
             day += timedelta(days=1)
-        save(rows)
-        last = max(rows) if rows else "-"
-        record_status("cdcurve", True, f"{got}일 갱신 · 최신 {last}" + (f" · 실패 {fails}일" if fails else ""))
+        if not rows:
+            raise RuntimeError("확인할 수 있는 수익률 자료 없음")
+        if got:
+            save(rows)
+        last = max(rows)
+        record_status("cdcurve", True, f"{got}일 갱신 · 최신 {last}", data_asof=last)
         print(f"CD 단기물 {got}일 갱신, 최신 {last}")
         return 0
     except Exception as e:
-        save(rows)
-        record_status("cdcurve", False, f"{type(e).__name__}: {e}")
+        if got:
+            save(rows)
+        record_status("cdcurve", False, f"{day} · {type(e).__name__}: {e} · {got}일 갱신 후 중지",
+                      data_asof=max(rows, default=None))
         print(f"실패: {e}", file=sys.stderr)
         return 1
+    finally:
+        s.close()
 
 
 if __name__ == "__main__":
