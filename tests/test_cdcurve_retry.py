@@ -70,7 +70,7 @@ def test_no_publication_today_allowed_but_missing_known_day_fails(local, monkeyp
     s.post.return_value = response()
     monkeypatch.setattr(cd.sys, "argv", ["fetch_cdcurve", "--days", "0"])
     assert cd.main() == 0
-    assert status.call_args.kwargs["data_asof"] == "2026-12-11"
+    status.assert_not_called()
     monkeypatch.setattr(cd.sys, "argv", ["fetch_cdcurve", "--days", "3"])
     assert cd.main() == 1
     assert status.call_args.args[1] is False
@@ -110,3 +110,15 @@ def test_ecos_is_date_matched_and_not_a_substitute(local):
     report = cd.compare_ecos(row)
     assert report["tenors"]["m3"] == 3.0 and report["gap_bp"] == -1.0
     assert set(report["tenors"]) == set(cd.TENORS)
+
+def test_pre_release_never_polls_today_and_keeps_asof(local, monkeypatch):
+    session, status = local
+    monkeypatch.setattr(cd.sys, "argv", ["fetch_cdcurve", "--days", "0"])
+    assert cd.main() == 0
+    session.post.assert_not_called()
+    status.assert_not_called()
+    assert max(cd.load_curve()) == "2026-12-11"
+    monkeypatch.setattr(cd, "now_kst", lambda: datetime(2026, 12, 14, 18, 1))
+    session.post.return_value = quote()
+    assert cd.main() == 0 and session.post.call_count == 1
+    assert status.call_args.kwargs["data_asof"] == "2026-12-14"

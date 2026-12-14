@@ -160,13 +160,18 @@ def main() -> int:
         print("CD source remains on hold pending operator confirmation", file=sys.stderr)
         return 1
     baseline = rows.copy()
-    today = now_kst().date()
+    now = now_kst()
+    today = now.date()
+    # The association publishes its curve at 18:00 KST. No speculative same-day requests.
+    through = today if now.hour >= 18 else today - timedelta(days=1)
     start = FIRST if a.full else today - timedelta(days=a.days)
     s = requests.Session()
     got, day = 0, start
+    attempted = False
     try:
-        while day <= today:
+        while day <= through:
             if day.weekday() < 5 and (a.full is False or day.isoformat() not in rows):
+                attempted = True
                 r = fetch_day(day, s)
                 if r:
                     rows[r["date"]] = r
@@ -183,6 +188,9 @@ def main() -> int:
         if got:
             save(rows)
         last = max(rows)
+        if not attempted:
+            print(f"NO_NEW_RELEASE: CD 조회 예정일 없음 · 기존 기준일 {last}")
+            return 0
         changes = sum(1 for key in rows if rows[key] != baseline.get(key))
         record_status("cdcurve", True, f"{got}일 확인 · {changes}일 변경 · 최신 {last}",
                       data_asof=last, state="updated" if changes else "no_new_release",
@@ -193,6 +201,7 @@ def main() -> int:
         if got:
             save(rows)
         record_status("cdcurve", False, f"{day} · {type(e).__name__}: {e} · {got}일 갱신 후 중지",
+                      retained_rows=len(rows), reason="connection" if "Timeout" in str(e) or "ConnectionError" in str(e) else None,
                       data_asof=max(rows, default=None), state="source_locked" if isinstance(e, SourceHold) else "error",
                       comparison=compare_ecos(rows[max(rows)]) if rows else None, run_id=os.environ.get("GITHUB_RUN_ID"))
         print(f"실패: {e}", file=sys.stderr)
