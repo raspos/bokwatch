@@ -1,0 +1,31 @@
+name: CD transport check
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: cd-transport
+  cancel-in-progress: false
+jobs:
+  tls:
+    if: github.ref == 'refs/heads/main' && github.run_attempt == 1 && github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/cd_transport.py
+            site/data/status.json
+          sparse-checkout-cone-mode: false
+      - name: Check recent collection and previous diagnostic attempts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/daily.yml/runs?per_page=10" > "$RUNNER_TEMP/daily.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/cd-transport.yml/runs?per_page=10" > "$RUNNER_TEMP/checks.json"
+      - name: Single TLS handshake only
+        run: python3 scripts/cd_transport.py
