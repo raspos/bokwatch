@@ -5,10 +5,14 @@
 name: daily
 on:
   schedule:
-    # DataBREW CONTROL 에서 변경(UTC)
+    # databrew ADMIN 에서 변경(UTC)
     - cron: "0 0 * * *"
   workflow_dispatch:
     inputs:
+      resume_kofia:
+        description: "금투협 이용 조건과 대기 시간 확인 후 중지된 CD 원천 재개"
+        type: boolean
+        default: false
       skip_if_done:
         description: "오늘 정기 기록이 이미 있으면 건너뜀(Cloudflare 크론이 true로 호출). 수동 실행은 기본 false"
         type: boolean
@@ -23,6 +27,8 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
+    outputs:
+      publish: ${{ steps.commit.outputs.publish }}
     timeout-minutes: 40
     env:
       TZ: Asia/Seoul
@@ -39,17 +45,28 @@ jobs:
       - name: 전체 갱신(단계별 실패는 건너뛰고 직전 값 유지)
         env:
           # 예약 실행·Cloudflare 크론 호출(skip_if_done=true)은 오늘 기록이 이미 있으면 건너뜀. 손으로 시작한 실행은 항상 돈다.
+          KOFIA_RESUME: ${{ (github.event_name == 'workflow_dispatch' && inputs.resume_kofia) && '1' || '0' }}
           SKIP_IF_DONE_TODAY: ${{ (github.event_name == 'schedule' || inputs.skip_if_done) && '1' || '0' }}
         run: python run_daily.py
       - name: 커밋
+        id: commit
         run: |
           git config user.name "bokwatch-bot"
           git config user.email "bokwatch-bot@users.noreply.github.com"
           git add -A data site
           git diff --cached --quiet && echo "변경 없음" && exit 0
           git commit -m "daily: $(date '+%Y-%m-%d %H:%M KST')"
-          for i in 1 2 3 4; do git pull --rebase origin main && git push origin HEAD:main && break; sleep $((2**i)); done
+          for i in 1 2 3; do
+            git pull --rebase origin main
+            if git push origin HEAD:main; then
+              echo "publish=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            sleep $((2**i))
+          done
+          exit 1
   deploy:
     needs: update
+    if: needs.update.outputs.publish == 'true'
     uses: ./.github/workflows/_deploy.yml
     secrets: inherit

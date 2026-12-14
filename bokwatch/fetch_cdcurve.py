@@ -11,6 +11,9 @@ from __future__ import annotations
 
 import argparse
 import csv
+import math
+import os
+import xml.etree.ElementTree as ET
 import re
 import sys
 import time
@@ -18,7 +21,7 @@ from datetime import date, timedelta
 
 import requests
 
-from .common import DATA, now_kst, record_status
+from .common import DATA, now_kst, record_status, read_json, STATUS
 
 CSV_PATH = DATA / "cd_curve.csv"
 TENORS = ["d7", "d15", "m1", "m3", "m6", "y1"]
@@ -34,15 +37,66 @@ BODY = """<?xml version="1.0" encoding="utf-8"?>
 
 
 def parse_day(xml: str, day: str) -> dict | None:
-    """응답 XML → AAA·당일·5사 평균 행."""
-    for blk in re.findall(r"<BISComDspDatDTO>(.*?)</BISComDspDatDTO>", xml, re.S):
-        v = {k: (x or "").strip() for k, x in re.findall(r"<(val\d+)>([^<]*)</val\d+>", blk)}
-        if v.get("val1") == "AAA" and v.get("val2") == "당일" and v.get("val3") == "5사 평균":
-            nums = [v.get(f"val{i}", "") for i in range(4, 10)]
-            if not all(re.fullmatch(r"-?\d+(\.\d+)?", x) for x in nums):
-                return None
-            return {"date": day, **{t: float(x) for t, x in zip(TENORS, nums)}, "source": SOURCE}
-    return None
+    """Parse a response or a group of rows without the transport envelope."""
+    if xml.lstrip().startswith("<BISComDspDatDTO>"):
+        xml = "<message>" + xml + "</message>"
+    return checked_day(xml, day)
+
+
+def validate_row(row):
+    if row["source"] != SOURCE or date.fromisoformat(row["date"]) < FIRST:
+        raise ValueError("CD 원천·기준일 불일치")
+    if not all(math.isfinite(float(row[t])) for t in TENORS):
+        raise ValueError("CD 만기별 금리 누락")
+
+
+def compare_ecos(row):
+    """Record only matching dates. The 91-day indicator cannot supply a missing tenor."""
+    result = {"tenors": {name: row[name] for name in TENORS}, "unit": "%",
+              "source": SOURCE, "ecos91": None, "gap_bp": None}
+    rates = CSV_PATH.with_name("rates.csv")
+    if rates.exists():
+        with rates.open(encoding="utf-8-sig", newline="") as f:
+            values = [r["value"] for r in csv.DictReader(f)
+                      if r.get("date") == row["date"] and r.get("id") == "cd91"
+                      and r.get("source") == "ECOS 817Y002/010502000"]
+        if len(values) == 1 and re.fullmatch(r"-?\d+(?:\.\d+)?", values[0] or ""):
+            val = float(values[0])
+            if math.isfinite(val):
+                result.update(ecos91=val, gap_bp=round((row["m3"] - val) * 100, 4))
+    return result
+
+
+def checked_day(xml, day):
+    if "<!DOCTYPE" in xml or len(xml) > 2_000_000:
+        raise ValueError("CD 응답 형식 불일치")
+    try:
+        root = ET.fromstring(xml.strip())
+    except ET.ParseError:
+        raise RuntimeError("협회 응답 형식 불일치") from None
+    if root.tag != "message":
+        raise RuntimeError("협회 응답 형식 불일치")
+    rows = []
+    for block in root.iter("BISComDspDatDTO"):
+        values = [(block.findtext(f"val{i}") or "").strip() for i in range(1, 10)]
+        if values[:3] != ["AAA", "당일", "5사 평균"]:
+            continue
+        if any(len(block.findall(f"val{i}")) != 1 for i in range(1, 10)):
+            raise ValueError("CD 필수 항목 누락 또는 중복")
+        if not all(re.fullmatch(r"-?\d+(?:\.\d+)?", v) for v in values[3:]):
+            raise ValueError("CD 6개 만기 수익률 불완전")
+        row = dict(date=day, source=SOURCE, **dict(zip(TENORS, map(float, values[3:]))))
+        validate_row(row)
+        rows.append(row)
+    if len(rows) > 1:
+        raise ValueError("CD 5사 평균 중복")
+    if not rows and any((x.findtext("val2") or "").strip() == "당일" for x in root.iter("BISComDspDatDTO")):
+        raise ValueError("CD 당일 AAA 5사 평균 누락")
+    return rows[0] if rows else None
+
+
+class SourceHold(RuntimeError):
+    pass
 
 
 def fetch_day(day: date, session: requests.Session) -> dict | None:
@@ -64,30 +118,35 @@ def fetch_day(day: date, session: requests.Session) -> dict | None:
             if not attempt and r.status_code in (502, 503, 504) and "Retry-After" not in r.headers:
                 time.sleep(2)
                 continue
+            if r.status_code in (401, 403, 429):
+                raise SourceHold(f"HTTP {r.status_code}")
             raise RuntimeError(f"HTTP {r.status_code}")
         r.encoding = "utf-8"
-        parsed = parse_day(r.text, day.isoformat())
-        if parsed is None:
-            # A holiday can have an empty XML response. A proxy page or a
-            # broken previously published trading day is not a holiday.
-            if not re.search(r"<message(?:\s|>)", r.text) or "</message>" not in r.text:
-                raise RuntimeError("협회 응답 형식 불일치")
-        return parsed
+        return checked_day(r.text, day.isoformat())
 
 
 def load_curve() -> dict[str, dict]:
     if not CSV_PATH.exists():
         return {}
     with open(CSV_PATH, encoding="utf-8") as f:
-        return {r["date"]: {**r, **{t: float(r[t]) for t in TENORS}} for r in csv.DictReader(f)}
+        rows = {}
+        for row in csv.DictReader(f):
+            validate_row(row)
+            if row["date"] in rows:
+                raise ValueError("CD 기준일 중복")
+            rows[row["date"]] = {**row, **{t: float(row[t]) for t in TENORS}}
+        return rows
 
 
 def save(rows: dict[str, dict]) -> None:
-    with open(CSV_PATH, "w", encoding="utf-8", newline="") as f:
+    tmp = CSV_PATH.with_suffix(".tmp")
+    with open(tmp, "w", encoding="utf-8", newline="") as f:
         w = csv.DictWriter(f, FIELDS)
         w.writeheader()
         for k in sorted(rows):
+            validate_row(rows[k])
             w.writerow({x: rows[k][x] for x in FIELDS})
+    tmp.replace(CSV_PATH)
 
 
 def main() -> int:
@@ -96,6 +155,11 @@ def main() -> int:
     ap.add_argument("--days", type=int, default=14)
     a = ap.parse_args()
     rows = load_curve()
+    previous = (read_json(STATUS, {}) or {}).get("cdcurve", {})
+    if previous.get("state") == "source_locked" and os.getenv("KOFIA_RESUME") != "1":
+        print("CD source remains on hold pending operator confirmation", file=sys.stderr)
+        return 1
+    baseline = rows.copy()
     today = now_kst().date()
     start = FIRST if a.full else today - timedelta(days=a.days)
     s = requests.Session()
@@ -119,14 +183,18 @@ def main() -> int:
         if got:
             save(rows)
         last = max(rows)
-        record_status("cdcurve", True, f"{got}일 갱신 · 최신 {last}", data_asof=last)
-        print(f"CD 단기물 {got}일 갱신, 최신 {last}")
+        changes = sum(1 for key in rows if rows[key] != baseline.get(key))
+        record_status("cdcurve", True, f"{got}일 확인 · {changes}일 변경 · 최신 {last}",
+                      data_asof=last, state="updated" if changes else "no_new_release",
+                      comparison=compare_ecos(rows[last]), run_id=os.environ.get("GITHUB_RUN_ID"))
+        print(f"CD 단기물 {got}일 확인, {changes}일 변경, 최신 {last}")
         return 0
     except Exception as e:
         if got:
             save(rows)
         record_status("cdcurve", False, f"{day} · {type(e).__name__}: {e} · {got}일 갱신 후 중지",
-                      data_asof=max(rows, default=None))
+                      data_asof=max(rows, default=None), state="source_locked" if isinstance(e, SourceHold) else "error",
+                      comparison=compare_ecos(rows[max(rows)]) if rows else None, run_id=os.environ.get("GITHUB_RUN_ID"))
         print(f"실패: {e}", file=sys.stderr)
         return 1
     finally:

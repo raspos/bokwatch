@@ -74,3 +74,39 @@ def test_no_publication_today_allowed_but_missing_known_day_fails(local, monkeyp
     monkeypatch.setattr(cd.sys, "argv", ["fetch_cdcurve", "--days", "3"])
     assert cd.main() == 1
     assert status.call_args.args[1] is False
+
+@pytest.mark.parametrize("bad", [
+    lambda x: x.replace("<val9>6</val9>", ""),
+    lambda x: x.replace("<val5>2</val5>", "<val5>NaN</val5>"),
+    lambda x: x.replace("AAA", "AA"),
+    lambda x: x.replace("</message>", "<val1>"),
+    lambda x: x.replace("</message>", x[len("<message>"):]),
+])
+def test_malformed_current_curve_is_not_a_holiday(bad, local):
+    s, status = local
+    s.post.return_value = response(text=bad(quote().text))
+    before = cd.CSV_PATH.read_bytes()
+    assert cd.main() == 1
+    assert s.post.call_count == 1
+    assert cd.CSV_PATH.read_bytes() == before
+
+
+def test_rate_limit_stays_blocked_across_runs(local, monkeypatch):
+    s, status = local
+    s.post.return_value = response(429)
+    assert cd.main() == 1
+    assert status.call_args.kwargs["state"] == "source_locked"
+    monkeypatch.setattr(cd, "read_json", lambda *args: {"cdcurve": {"state": "source_locked"}})
+    assert cd.main() == 1
+    assert s.post.call_count == 1
+
+
+def test_ecos_is_date_matched_and_not_a_substitute(local):
+    row = cd.load_curve()["2026-12-11"]
+    assert cd.compare_ecos(row)["ecos91"] is None
+    cd.CSV_PATH.with_name("rates.csv").write_text(
+        "date,id,value,source\n2026-12-10,cd91,3.25,ECOS 817Y002/010502000\n"
+        "2026-12-11,cd91,3.01,ECOS 817Y002/010502000\n", encoding="utf8")
+    report = cd.compare_ecos(row)
+    assert report["tenors"]["m3"] == 3.0 and report["gap_bp"] == -1.0
+    assert set(report["tenors"]) == set(cd.TENORS)
