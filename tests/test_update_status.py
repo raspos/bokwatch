@@ -62,6 +62,40 @@ def test_same_day_skip_does_not_erase_failed_update(state, monkeypatch):
     assert (state / "update.json").read_bytes() == before
 
 
+@pytest.mark.parametrize("source,expect", [
+    ({"ok": False, "state": "error", "message": "secret"}, "금투협 CD 수집 실패"),
+    ({"ok": False, "state": "source_locked"}, "접근 제한 유지"),
+    ({"ok": True, "last_success": "2001-01-01T00:00+09:00"}, "당일 수집 미확인"),
+    (None, "당일 수집 미확인"),
+])
+def test_skipped_schedule_warns_without_retry_or_writing(state, monkeypatch, capsys, source, expect):
+    monkeypatch.setattr(run_daily, "__file__", str(state / "run_daily.py"))
+    monkeypatch.setenv("SKIP_IF_DONE_TODAY", "1")
+    monkeypatch.setattr(run_daily, "already_done_today", lambda: True)
+    monkeypatch.setattr(run_daily.subprocess, "run", lambda *a, **k: pytest.fail("must not start any step"))
+    data = state / "site/data"
+    data.mkdir(parents=True)
+    (data / "update.json").write_text('{"ok":true,"state":"partial"}')
+    if source:
+        (data / "status.json").write_text(json.dumps({"cdcurve": source}))
+    before = {f.name: f.read_bytes() for f in data.iterdir()}
+    assert run_daily.main() == 0
+    output = capsys.readouterr().out
+    assert "::warning" in output and expect in output and "secret" not in output
+    assert before == {f.name: f.read_bytes() for f in data.iterdir()}
+
+
+def test_verified_same_day_does_not_emit_source_warning(state, monkeypatch, capsys):
+    monkeypatch.setattr(run_daily, "__file__", str(state / "run_daily.py"))
+    data = state / "site/data"
+    data.mkdir(parents=True)
+    now = datetime.now(common.KST).isoformat(timespec="minutes")
+    (data / "status.json").write_text(json.dumps({"cdcurve": dict(ok=True, last_success=now, last_attempt=now)}))
+    (data / "update.json").write_text(json.dumps(dict(ok=True, state="ok", last_attempt=now)))
+    run_daily.report_skipped_sources()
+    assert capsys.readouterr().out == ""
+
+
 def test_product_messages_for_success_retention_recovery_and_failure():
     node = shutil.which("node")
     if not node:
