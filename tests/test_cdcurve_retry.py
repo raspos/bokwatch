@@ -23,6 +23,7 @@ def local(monkeypatch, tmp_path):
     monkeypatch.setattr(cd.requests, "Session", lambda: session)
     monkeypatch.setattr(cd.time, "sleep", lambda _: None)
     monkeypatch.setattr(cd, "CSV_PATH", tmp_path / "cd_curve.csv")
+    monkeypatch.setattr(cd, "STATUS", tmp_path / "status.json")
     monkeypatch.setattr(cd, "record_status", status)
     monkeypatch.setattr(cd, "now_kst", lambda: datetime(2026, 12, 14, 12))
     monkeypatch.setattr(cd.sys, "argv", ["fetch_cdcurve"])
@@ -122,3 +123,38 @@ def test_pre_release_never_polls_today_and_keeps_asof(local, monkeypatch):
     session.post.return_value = quote()
     assert cd.main() == 0 and session.post.call_count == 1
     assert status.call_args.kwargs["data_asof"] == "2026-12-14"
+
+
+def test_connection_recovery_fetches_only_missing_days_before_resuming_revisions(local, monkeypatch):
+    s, status = local
+    monkeypatch.setattr(cd, "now_kst", lambda: datetime(2026, 12, 15, 12))
+    row = cd.load_curve()["2026-12-11"]
+    days = [f"2026-12-{d:02d}" for d in (1, 2, 3, 4, 7, 8, 9, 10, 11)]
+    cd.save({d: dict(row, date=d) for d in days})
+    old = {"cdcurve": {"ok": False, "state": "error", "reason": "connection"}}
+    monkeypatch.setattr(cd, "read_json", lambda *args: old)
+    s.post.return_value = quote()
+    assert cd.main() == 0
+    assert s.post.call_count == 1
+    assert b"<val21>20261214</val21>" in s.post.call_args.kwargs["data"]
+    assert status.call_args.kwargs["data_asof"] == "2026-12-14"
+    assert cd.load_curve()["2026-12-11"] == row
+    old.clear()
+    s.post.reset_mock()
+    assert cd.main() == 0 and s.post.call_count == 10
+
+
+@pytest.mark.parametrize("known,expected", [(quote(), 0), (response(), 1), (response(429), 1)])
+def test_connection_recovery_empty_day_checks_one_known_release(local, monkeypatch, known, expected):
+    s, status = local
+    monkeypatch.setattr(cd, "now_kst", lambda: datetime(2026, 12, 15, 12))
+    monkeypatch.setattr(cd.sys, "argv", ["fetch_cdcurve", "--days", "4"])
+    old = {"cdcurve": {"ok": False, "state": "error", "reason": "connection"}}
+    monkeypatch.setattr(cd, "read_json", lambda *args: old)
+    s.post.side_effect = [response(), known]
+    assert cd.main() == expected
+    assert s.post.call_count == 2
+    assert b"<val21>20261211</val21>" in s.post.call_args.kwargs["data"]
+    assert status.call_args.kwargs["data_asof"] == "2026-12-11"
+    if known.status_code == 429:
+        assert status.call_args.kwargs["state"] == "source_locked"

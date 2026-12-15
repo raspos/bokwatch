@@ -74,7 +74,8 @@ def checked_day(xml, day):
         root = ET.fromstring(xml.strip())
     except ET.ParseError:
         raise RuntimeError("협회 응답 형식 불일치") from None
-    if root.tag != "message":
+    # 실제 응답은 <root><message>…</message></root> 형태이고, 시험용 조각은 <message>만 있다
+    if root.tag not in ("message", "root") or (root.tag == "root" and root.find("message") is None):
         raise RuntimeError("협회 응답 형식 불일치")
     rows = []
     for block in root.iter("BISComDspDatDTO"):
@@ -149,6 +150,21 @@ def save(rows: dict[str, dict]) -> None:
     tmp.replace(CSV_PATH)
 
 
+def planned_days(start: date, through: date, rows, *, full: bool, recovering: bool):
+    """Keep the normal revision window. After a timeout check missing dates first."""
+    days = [start + timedelta(days=i) for i in range((through - start).days + 1)]
+    days = [d for d in days if d.weekday() < 5]
+    if full:
+        return [d for d in days if d.isoformat() not in rows]
+    if not recovering:
+        return days
+    # Missing weekdays may be holidays. If every response is empty, check one
+    # published observation before accepting the source as healthy again.
+    pending = [d for d in days if d.isoformat() not in rows]
+    known = [d for d in days if d.isoformat() in rows]
+    return pending + known[-1:]
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--full", action="store_true")
@@ -169,20 +185,24 @@ def main() -> int:
     got, day = 0, start
     attempted = False
     try:
-        while day <= through:
-            if day.weekday() < 5 and (a.full is False or day.isoformat() not in rows):
-                attempted = True
-                r = fetch_day(day, s)
-                if r:
-                    rows[r["date"]] = r
-                    got += 1
-                elif day.isoformat() in rows:
-                    raise RuntimeError(f"{day} 기존 관측일의 수익률 확인 불가")
-                time.sleep(0.15)
-                if got and got % 100 == 0:
-                    save(rows)
-                    print(f"{day} 까지 {got}일", flush=True)
-            day += timedelta(days=1)
+        recovering = (not a.full and previous.get("ok") is False
+                      and previous.get("state") == "error" and previous.get("reason") == "connection")
+        for day in planned_days(start, through, rows, full=a.full, recovering=recovering):
+            if recovering and got and day.isoformat() in baseline:
+                break
+            attempted = True
+            r = fetch_day(day, s)
+            if r:
+                rows[r["date"]] = r
+                got += 1
+            elif day.isoformat() in rows:
+                raise RuntimeError(f"{day} 기존 관측일의 수익률 확인 불가")
+            time.sleep(0.15)
+            if got and got % 100 == 0:
+                save(rows)
+                print(f"{day} 까지 {got}일", flush=True)
+        if recovering and attempted and not got:
+            raise RuntimeError("CD 연결 복구 후 유효한 수익률 미확인")
         if not rows:
             raise RuntimeError("확인할 수 있는 수익률 자료 없음")
         if got:
