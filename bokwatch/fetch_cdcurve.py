@@ -75,7 +75,13 @@ def checked_day(xml, day):
     except ET.ParseError:
         raise RuntimeError("협회 응답 형식 불일치") from None
     # 실제 응답은 <root><message>…</message></root> 형태이고, 시험용 조각은 <message>만 있다
-    if root.tag not in ("message", "root") or (root.tag == "root" and root.find("message") is None):
+    if root.tag == "root":
+        messages = root.findall("message")
+        if len(messages) != 1 or (
+                list(root.iter("BISComDspDatDTO")) != list(messages[0].iter("BISComDspDatDTO"))):
+            raise RuntimeError("협회 응답 형식 불일치")
+        root = messages[0]
+    if root.tag != "message" or root.find(".//message") is not None:
         raise RuntimeError("협회 응답 형식 불일치")
     rows = []
     for block in root.iter("BISComDspDatDTO"):

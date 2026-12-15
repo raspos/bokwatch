@@ -158,3 +158,14 @@ def test_connection_recovery_empty_day_checks_one_known_release(local, monkeypat
     assert status.call_args.kwargs["data_asof"] == "2026-12-11"
     if known.status_code == 429:
         assert status.call_args.kwargs["state"] == "source_locked"
+
+
+def test_kofia_wrapped_message_is_the_only_source_of_the_observation():
+    day = "2026-12-15"
+    message = quote().text
+    assert cd.checked_day(f"<root>{message}</root>", day) == cd.checked_day(message, day)
+    rates = message.removeprefix("<message>").removesuffix("</message>")
+    for xml in (f"<root><message/>{message}</root>", f"<root><message/>{rates}</root>",
+                f"<message>{message}</message>"):
+        with pytest.raises(RuntimeError):
+            cd.checked_day(xml, day)
