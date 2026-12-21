@@ -106,9 +106,10 @@ class SourceHold(RuntimeError):
     pass
 
 
-def fetch_day(day: date, session: requests.Session) -> dict | None:
+def fetch_day(day: date, session: requests.Session, *, retry: bool = True) -> dict | None:
     # Dates share one endpoint. Never multiply an outage across the entire calendar.
-    for attempt in range(2):
+    attempts = 2 if retry else 1
+    for attempt in range(attempts):
         try:
             r = session.post(URL, data=BODY.format(day=day.strftime("%Y%m%d")).encode("utf-8"),
                              timeout=(8, 30), allow_redirects=False,
@@ -117,12 +118,12 @@ def fetch_day(day: date, session: requests.Session) -> dict | None:
         except requests.exceptions.SSLError:
             raise RuntimeError("TLS 인증 실패") from None
         except (requests.Timeout, requests.ConnectionError) as e:
-            if attempt:
+            if attempt + 1 == attempts:
                 raise RuntimeError(type(e).__name__) from None
             time.sleep(2)
             continue
         if r.status_code != 200:
-            if not attempt and r.status_code in (502, 503, 504) and "Retry-After" not in r.headers:
+            if attempt + 1 < attempts and r.status_code in (502, 503, 504) and "Retry-After" not in r.headers:
                 time.sleep(2)
                 continue
             if r.status_code in (401, 403, 429):

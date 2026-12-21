@@ -1,6 +1,11 @@
 name: CD transport check
 on:
   workflow_dispatch:
+    inputs:
+      verify_recovery:
+        type: boolean
+        default: false
+        description: "로컬 복구 직후 마지막 공시일 한 건을 원천과 대조 (읽기 전용)"
 permissions:
   contents: read
   actions: read
@@ -19,13 +24,35 @@ jobs:
           persist-credentials: false
           sparse-checkout: |
             scripts/cd_transport.py
+            scripts/check_cd_fallback.py
+            bokwatch/__init__.py
+            bokwatch/common.py
+            bokwatch/fetch_cdcurve.py
+            data/cd_curve.csv
             site/data/status.json
           sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        if: inputs.verify_recovery
+        with: { python-version: "3.12" }
+      - name: Install collector dependencies only
+        if: inputs.verify_recovery
+        run: python -m pip install requests==2.32.3 PyYAML==6.0.2
       - name: Check recent collection and previous diagnostic attempts
         env:
+          VERIFY: ${{ inputs.verify_recovery }}
           GH_TOKEN: ${{ github.token }}
         run: |
           gh api "repos/$GITHUB_REPOSITORY/actions/workflows/daily.yml/runs?per_page=10" > "$RUNNER_TEMP/daily.json"
           gh api "repos/$GITHUB_REPOSITORY/actions/workflows/cd-transport.yml/runs?per_page=10" > "$RUNNER_TEMP/checks.json"
+          if [[ "$VERIFY" == "true" ]]; then
+            latest=$(gh api "repos/$GITHUB_REPOSITORY/commits?path=site/data/status.json&sha=main&per_page=1" --jq '.[0].sha')
+            previous=$(gh api "repos/$GITHUB_REPOSITORY/commits/$latest" --jq '.parents[0].sha')
+            gh api "repos/$GITHUB_REPOSITORY/contents/site/data/status.json?ref=$previous" -H 'Accept: application/vnd.github.raw+json' > "$RUNNER_TEMP/previous.json"
+            echo "$latest" > "$RUNNER_TEMP/recovery.txt"
+          fi
+      - name: Compare recovered CD observation from this runner without publishing
+        if: inputs.verify_recovery
+        run: python -m scripts.check_cd_fallback
       - name: Single TLS handshake only
+        if: inputs.verify_recovery != true
         run: python3 scripts/cd_transport.py
