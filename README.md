@@ -106,7 +106,7 @@ API 키는 PC의 환경변수나 `.env` 파일에 둔다(`ECOS_API_KEY` 등). `.
 
 2026-10-14 결정: Cloudflare Pages에 공개 배포하고 접근 제한(Cloudflare Access)은 두지 않는다. 상단 '사내 보고용' 띠는 끈다(`site.show_internal_banner: false`). 검색엔진 차단(`site/robots.txt`, `noindex`)은 당시 링크로만 들어오게 하려는 의도였다.
 
-2026-12-22 변경: 공개 대시보드 운영 도메인(`https://bok.databrew.co.kr/`)만 검색 발견 대상으로 지정한다. 기존 미허용 봇의 탐색/학습 차단을 유지하며 Googlebot·Bingbot·Yeti·OAI-SearchBot만 추가 허용한다. 내부 메모와 API는 크롤링 허용 대상에서 제외하고 원본 데이터 파일 및 대체 호스트는 Cloudflare Pages `_headers`에서 noindex를 지정한다. robots/noindex는 접근 통제가 아니므로 민감한 자료는 사이트에 배포하지 않는다. [공통 SEO/GEO 규격](https://github.com/raspos/databrew/blob/main/SEO_GEO.md)을 적용한다.
+2026-12-22 변경: 공개 대시보드 운영 도메인(`https://bok.databrew.co.kr/`)만 검색 발견 대상으로 지정한다. 기존 미허용 봇의 탐색/학습 차단을 유지하며 Googlebot·Bingbot·Yeti·OAI-SearchBot·Claude-SearchBot·PerplexityBot만 추가 허용한다. 내부 메모와 API는 크롤링 허용 대상에서 제외하고 원본 데이터 파일 및 대체 호스트는 Cloudflare Pages `_headers`에서 noindex를 지정한다. robots/noindex는 접근 통제가 아니므로 민감한 자료는 사이트에 배포하지 않는다. [공통 SEO/GEO 규격](https://github.com/raspos/databrew/blob/main/SEO_GEO.md)을 적용한다.
 
 1. Cloudflare → Workers & Pages → Create → Pages → Upload assets, 프로젝트 이름 `joongang-bokwatch`. 첫 배포는 `site` 폴더를 끌어다 놓는다.
 2. 자동 배포: GitHub 저장소 Secrets에 `CLOUDFLARE_API_TOKEN`(권한 Account · Cloudflare Pages · Edit), `CLOUDFLARE_ACCOUNT_ID`, Variables에 `DEPLOY_TARGET=cloudflare`. 매일 10시 `daily.yml`이 갱신 뒤 `_deploy.yml`로 배포한다.
