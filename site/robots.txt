@@ -1,8 +1,19 @@
+# Public discovery only; other bots retain the previous deny policy.
 User-agent: facebookexternalhit
-Allow: /
-
 User-agent: Facebot
 Allow: /
+Disallow: /data/memo.json
+Disallow: /api/
+
+User-agent: Googlebot
+User-agent: Bingbot
+User-agent: Yeti
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /data/memo.json
+Disallow: /api/
 
 User-agent: *
 Disallow: /
+
+Sitemap: https://bok.databrew.co.kr/sitemap.xml
