@@ -2,6 +2,12 @@
 # 필드: date, time(KST, 선택), label, country(KR/US/..), kind(cpi/gdp/trade/jobs/custom), importance(1~3), source, link, verify
 # 한국 소비자물가동향(국가데이터처), 수출입동향(산업통상자원부), GDP 속보(한은) 일정은 자동 수집하지 않는다.
 events:
+  - {date: "2026-12-23", time: "22:30", label: "미국 11월 PCE 물가 전월비 +0.1%(예상 보합), 전년비 3.8%(예상 3.7%), 근원 전월비 +0.2%(예상 부합)·전년비 3.4%(예상 3.3%), 2023년 11월 이후 최고", country: US, kind: pce, importance: 3, source: "미 상무부 발표, 이코노믹빌·이투데이 12/24 보도", link: "https://www.econovill.com/news/articleView.html?idxno=762118", verify: false}
+  - {date: "2026-12-23", time: "22:30", label: "미국 3분기 GDP 확정치 전기비 연율 +4.3%(잠정치와 동일)", country: US, kind: gdp, importance: 2, source: "미 상무부 발표, 이코노믹빌 12/24 보도", link: "https://www.econovill.com/news/articleView.html?idxno=762118", verify: false}
+  - {date: "2026-12-23", label: "한은 2026년 하반기 금융안정보고서 공개(주관위원 김진일)", country: KR, kind: bok, importance: 2, source: "뉴스핌·이투데이 12/23 보도", link: "https://www.newspim.com/news/view/20261223000241", verify: false}
+  - {date: "2026-12-15", label: "한은 물가안정목표 운영상황 점검 기자설명회(신현송 총재)", country: KR, kind: bok, importance: 2, source: "연합뉴스 12/15 보도", link: "https://www.yna.co.kr/view/AKR20261215118451002", verify: false}
+  - {date: "2026-12-09", label: "한국 3분기 GDP 잠정치 전기비 +1.1%(속보치 +1.0%)", country: KR, kind: gdp, importance: 2, source: "한은 발표, 뉴시스 12/10 보도", link: "https://www.newsis.com/view/NISX20261210_0003902862", verify: false}
+  - {date: "2026-12-02", label: "한국 11월 소비자물가 전년비 +2.7%(10월 2.8%), 근원 2.9%(10월 2.8%)", country: KR, kind: cpi, importance: 3, source: "국가데이터처 발표, 서울경제·머니투데이 12/2 보도", link: "https://www.mt.co.kr/economy/2026/12/02/2026120209211371888", verify: false}
   - {date: "2026-12-10", time: "04:00", label: "FOMC 결정: 25bp 인상(연 4.00~4.25%), 12대 0 만장일치", country: US, kind: fomc, importance: 3, overrides: "FOMC 결정 (점도표·SEP)", source: "연준 FOMC 성명(2026-12-09)", link: "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261209a.htm"}
   - {date: "2026-10-29", time: "03:00", label: "FOMC 결정: 동결(연 3.75~4.00%), 10대 2(쿡·해맥은 25bp 인상 주장)", country: US, kind: fomc, importance: 3, overrides: "FOMC 결정", source: "연준 FOMC 성명(2026-10-28)", link: "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261028a.htm"}
   - {date: "2026-10-29", time: "21:30", label: "미국 3분기 GDP 속보치 전기비 연율 +3.4%(예상 3.2%, 2분기 2.2%), 개인소비 +3.8%(예상 3.4%)", country: US, kind: gdp, importance: 3, source: "발표 일정은 BEA 일정(10/29 8:30 ET), 수치는 보도 인용(블룸버그 집계 예상치)", verify: false}
