@@ -169,3 +169,39 @@ def test_kofia_wrapped_message_is_the_only_source_of_the_observation():
                 f"<message>{message}</message>"):
         with pytest.raises(RuntimeError):
             cd.checked_day(xml, day)
+
+
+@pytest.mark.parametrize("scheduled,previous_run,calls,timeout", [
+    ("1", "51253689815", 1, 18),
+    ("0", "51253689815", 2, 8),
+    ("1", None, 2, 8),
+])
+def test_prior_cloud_connect_timeout_keeps_budget(local, monkeypatch, scheduled, previous_run, calls, timeout):
+    session, status = local
+    monkeypatch.setenv("GITHUB_ACTIONS", "true")
+    monkeypatch.setenv("SKIP_IF_DONE_TODAY", scheduled)
+    prior = dict(ok=False, state="error", reason="connection", message="ConnectTimeout",
+                 last_failure="2026-12-11T09:00+09:00", last_attempt="2026-12-11T09:00+09:00",
+                 run_id=previous_run)
+    monkeypatch.setattr(cd, "read_json", lambda *args: {"cdcurve": prior})
+    session.post.side_effect = requests.ConnectTimeout()
+    before = cd.CSV_PATH.read_bytes()
+    assert cd.main() == 1
+    assert session.post.call_count == calls
+    assert all(c.kwargs["timeout"] == (timeout, 30) for c in session.post.call_args_list)
+    assert status.call_args.kwargs["reason"] == "connection"
+    assert cd.CSV_PATH.read_bytes() == before
+
+
+def test_cloud_timeout_recovery_respects_holds_and_uses_normal_timeout_after_connect(local, monkeypatch):
+    session, status = local
+    monkeypatch.setenv("GITHUB_ACTIONS", "true")
+    monkeypatch.setenv("SKIP_IF_DONE_TODAY", "1")
+    prior = dict(ok=False, state="error", reason="connection", message="ConnectTimeout",
+                 last_failure="2026-12-11T09:00+09:00", last_attempt="2026-12-11T09:00+09:00",
+                 run_id="51253689815")
+    monkeypatch.setattr(cd, "read_json", lambda *args: {"cdcurve": prior})
+    session.post.side_effect = [quote(), response(429)]
+    assert cd.main() == 1
+    assert [c.kwargs["timeout"] for c in session.post.call_args_list] == [(18, 30), (8, 30)]
+    assert status.call_args.kwargs["state"] == "source_locked"

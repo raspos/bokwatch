@@ -106,13 +106,18 @@ class SourceHold(RuntimeError):
     pass
 
 
-def fetch_day(day: date, session: requests.Session, *, retry: bool = True) -> dict | None:
+def fetch_day(day: date, session: requests.Session, *, retry: bool = True,
+              cloud_recovery: bool = False) -> dict | None:
     # Dates share one endpoint. Never multiply an outage across the entire calendar.
-    attempts = 2 if retry else 1
+    # After two cloud connect timeouts, give the next scheduled first request
+    # the original connect budget (8 + 2 + 8 s) without a second request.
+    # The normal path, manual diagnostics and read timeout are unchanged.
+    attempts = 2 if retry and not cloud_recovery else 1
+    connect_timeout = 18 if cloud_recovery and retry else 8
     for attempt in range(attempts):
         try:
             r = session.post(URL, data=BODY.format(day=day.strftime("%Y%m%d")).encode("utf-8"),
-                             timeout=(8, 30), allow_redirects=False,
+                             timeout=(connect_timeout, 30), allow_redirects=False,
                              headers={"Content-Type": "text/xml; charset=UTF-8", "User-Agent": "Mozilla/5.0",
                                       "Referer": "https://www.kofiabond.or.kr/"})
         except requests.exceptions.SSLError:
@@ -194,11 +199,15 @@ def main() -> int:
     try:
         recovering = (not a.full and previous.get("ok") is False
                       and previous.get("state") == "error" and previous.get("reason") == "connection")
+        retry_connection = (recovering and os.getenv('GITHUB_ACTIONS') == 'true'
+                            and os.getenv('SKIP_IF_DONE_TODAY') == '1' and bool(previous.get('run_id'))
+                            and previous.get('last_failure') == previous.get('last_attempt')
+                            and 'ConnectTimeout' in previous.get('message', ''))
         for day in planned_days(start, through, rows, full=a.full, recovering=recovering):
             if recovering and got and day.isoformat() in baseline:
                 break
+            r = fetch_day(day, s, cloud_recovery=retry_connection and not attempted)
             attempted = True
-            r = fetch_day(day, s)
             if r:
                 rows[r["date"]] = r
                 got += 1
