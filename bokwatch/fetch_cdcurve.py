@@ -199,10 +199,19 @@ def main() -> int:
     try:
         recovering = (not a.full and previous.get("ok") is False
                       and previous.get("state") == "error" and previous.get("reason") == "connection")
-        retry_connection = (recovering and os.getenv('GITHUB_ACTIONS') == 'true'
-                            and os.getenv('SKIP_IF_DONE_TODAY') == '1' and bool(previous.get('run_id'))
-                            and previous.get('last_failure') == previous.get('last_attempt')
-                            and 'ConnectTimeout' in previous.get('message', ''))
+        # A local repair confirms the observations only. The next scheduled
+        # runner still has to establish its own connection. Preserve the normal
+        # revision window and use the single connection budget on its first day.
+        failed_runner = (recovering and bool(previous.get('run_id'))
+                         and previous.get('last_failure') == previous.get('last_attempt')
+                         and 'ConnectTimeout' in previous.get('message', ''))
+        local_repair = (previous.get('ok') is True and previous.get('state') == 'updated'
+                        and 'run_id' in previous and previous['run_id'] is None
+                        and bool(previous.get('last_failure')) and bool(previous.get('last_success'))
+                        and previous['last_success'] == previous.get('last_attempt'))
+        retry_connection = (not a.full and os.getenv('GITHUB_ACTIONS') == 'true'
+                            and os.getenv('SKIP_IF_DONE_TODAY') == '1'
+                            and (failed_runner or local_repair))
         for day in planned_days(start, through, rows, full=a.full, recovering=recovering):
             if recovering and got and day.isoformat() in baseline:
                 break

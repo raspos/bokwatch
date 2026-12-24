@@ -205,3 +205,23 @@ def test_cloud_timeout_recovery_respects_holds_and_uses_normal_timeout_after_con
     assert cd.main() == 1
     assert [c.kwargs["timeout"] for c in session.post.call_args_list] == [(18, 30), (8, 30)]
     assert status.call_args.kwargs["state"] == "source_locked"
+
+
+@pytest.mark.parametrize("scheduled,run_id,attempts,seconds", [
+    ("1", None, 1, 18), ("0", None, 2, 8), ("1", "123", 2, 8),
+])
+def test_scheduled_runner_after_local_repair(local, monkeypatch, scheduled, run_id, attempts, seconds):
+    session, status = local
+    monkeypatch.setenv("GITHUB_ACTIONS", "true")
+    monkeypatch.setenv("SKIP_IF_DONE_TODAY", scheduled)
+    prior = dict(ok=True, state="updated", run_id=run_id,
+                 last_failure="2026-12-10T14:11+09:00", last_success="2026-12-11T08:46+09:00",
+                 last_attempt="2026-12-11T08:46+09:00")
+    monkeypatch.setattr(cd, "read_json", lambda *args: {"cdcurve": prior})
+    session.post.side_effect = requests.ConnectTimeout()
+    before = cd.CSV_PATH.read_bytes()
+    assert cd.main() == 1
+    assert session.post.call_count == attempts
+    assert all(c.kwargs["timeout"] == (seconds, 30) for c in session.post.call_args_list)
+    assert status.call_args.kwargs["reason"] == "connection"
+    assert cd.CSV_PATH.read_bytes() == before
