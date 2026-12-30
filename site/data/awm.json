@@ -1,9 +1,9 @@
 {
- "generated": "2026-12-29",
+ "generated": "2026-12-30",
  "live": {
   "meeting": "2027-01-14",
-  "D": 16,
-  "obs_date": "2026-12-28",
+  "D": 15,
+  "obs_date": "2026-12-29",
   "ois_policy": "flat",
   "panel_rebuilt": false,
   "n_train_meetings": 47,
@@ -11,92 +11,92 @@
    "M2 합성 OIS 단독": {
     "ok": true,
     "p": {
-     "hike": 0.0296,
-     "hold": 0.9704,
-     "cut": 0.0
+     "hike": 0.0,
+     "hold": 0.964,
+     "cut": 0.036
     }
    },
    "M3 통안채 91일 단독": {
     "ok": true,
     "p": {
-     "hike": 0.25,
-     "hold": 0.75,
+     "hike": 0.3821,
+     "hold": 0.6179,
      "cut": 0.0
     }
    },
    "M5 OIS+통안채 50:50": {
     "ok": true,
     "p": {
-     "hike": 0.1398,
-     "hold": 0.8602,
-     "cut": 0.0
+     "hike": 0.1911,
+     "hold": 0.7909,
+     "cut": 0.018
     },
     "w_ois": 0.5
    },
    "M6c 기간 연속형 가중치": {
     "ok": true,
     "p": {
-     "hike": 0.1411,
-     "hold": 0.8589,
-     "cut": 0.0
+     "hike": 0.1933,
+     "hold": 0.7889,
+     "cut": 0.0178
     },
-    "w_ois": 0.4941
+    "w_ois": 0.4942
    },
    "M7 최근 오차 반영(EWA)": {
     "ok": true,
     "p": {
-     "hike": 0.1428,
-     "hold": 0.8572,
-     "cut": 0.0
+     "hike": 0.1964,
+     "hold": 0.7861,
+     "cut": 0.0175
     },
     "w_ois": 0.4861
    },
    "M8 기간+전환 신호 가중치": {
     "ok": true,
     "p": {
-     "hike": 0.1411,
-     "hold": 0.8589,
-     "cut": 0.0
+     "hike": 0.1931,
+     "hold": 0.7891,
+     "cut": 0.0178
     },
-    "w_ois": 0.4941
+    "w_ois": 0.4948
    }
   },
   "inputs": {
    "cd91": {
     "source_type": "single_cd91",
-    "input_date": "2026-12-28",
+    "input_date": "2026-12-29",
     "p": {
      "hike": 0,
-     "hold": 0.572381,
-     "cut": 0.427619
+     "hold": 0.509524,
+     "cut": 0.490476
     },
     "solve": "min_hike",
     "spread_how": "당시까지 자료"
    },
    "msb91": {
     "source_type": "single_msb91",
-    "input_date": "2026-12-28",
+    "input_date": "2026-12-29",
     "p": {
-     "hike": 0.249952,
-     "hold": 0.750048,
+     "hike": 0.382143,
+     "hold": 0.617857,
      "cut": 0
     },
     "solve": "min_hike",
     "spread_how": "당시까지 자료"
    },
    "ois": {
-    "source_type": "ois_3m",
-    "input_date": "2026-12-28",
+    "source_type": "ois_1m",
+    "input_date": "2026-12-29",
     "p": {
-     "hike": 0.0296,
-     "hold": 0.9704,
-     "cut": 0
+     "hike": 0,
+     "hold": 0.964,
+     "cut": 0.036
     },
     "solve": null,
     "spread_how": null
    }
   },
-  "ois_source": "ois_3m"
+  "ois_source": "ois_1m"
  },
  "label": "통계적 결합 실험값. 시장가격이 아니며 기본 확률(KOFR OIS)을 대체하지 않는다.",
  "backtest_file": "awm_backtest.json"
